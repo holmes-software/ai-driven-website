@@ -23,6 +23,8 @@ backend/                  Rust + Rocket API
   src/theme.rs            Theme-token validation + rendering to CSS
   src/blog.rs             GET /api/blog and /api/blog/<slug> (Markdown posts)
   src/hosts.rs            Serves the blog from its own subdomain (BLOG_HOST)
+  src/analytics.rs        Page-view tracking, public post view counts, private stats
+  src/tables.rs           Minimal Azure Table Storage REST client
   src/cache.rs            StyleCache trait + Redis and disk implementations
   src/resume.rs           GET /api/resume.pdf (Typst -> PDF)
   src/cors.rs             CORS fairing
@@ -37,7 +39,8 @@ frontend/                 Vite + TypeScript (no framework)
   blog/index.html         Blog: intro, post list, and single-post view (?post=<slug>)
   src/main.ts             Home page: fetch data, render content, download PDF
   src/blog.ts             Blog page: list posts newest first, render a post
-  src/theme.ts            Restyle control shared by all pages; remembers the theme
+  src/theme.ts            Restyle/Reset controls shared by all pages; remembers the theme
+  src/track.ts            Sends one page-view beacon per page load
   src/util.ts             Shared helpers (e.g. theme normalization)
   src/util.test.ts        Vitest unit tests for util.ts
 ```
@@ -49,8 +52,10 @@ frontend/                 Vite + TypeScript (no framework)
 | GET | `/api/profile` | Returns the JSON in `backend/data/profile.json`. |
 | GET | `/api/images/<path>` | Serves files from `backend/data/images/` via Rocket's `FileServer`. |
 | GET | `/api/resume.pdf` | Renders the resume PDF via Typst from `profile.json`. |
-| GET | `/api/blog` | Published posts, newest first: `[{ slug, title, date, summary }]`. |
-| GET | `/api/blog/<slug>` | One post: `{ slug, title, date, html }`. |
+| GET | `/api/blog` | Published posts, newest first: `[{ slug, title, date, summary, views? }]`. |
+| GET | `/api/blog/<slug>` | One post: `{ slug, title, date, html, views? }`. |
+| POST | `/api/track` | Body `{ "page": "home" \| "blog" \| "blog/<slug>", "referrer": string \| null }`. Records one page view (204). |
+| GET | `/api/stats?days=30` | Private analytics summary. Needs `STATS_KEY` as `?key=` or `Authorization: Bearer`. |
 | POST | `/api/styles` | Body `{ "theme": string }`. Returns `{ "css": string, "theme": string, "source": "cache"\|"llm" }`. |
 
 ### Theme slug
@@ -106,6 +111,23 @@ In production the blog lives at `https://blog.holmes-software.com`, served by th
 Without `BLOG_HOST` (local dev, `just run-docker`) the blog is simply at `/blog/`. The domain also needs a DNS CNAME to the Container App, an `asuid.blog` TXT record, and a managed certificate on the app.
 
 The chosen theme carries between the main site and the blog via an `ai-theme` cookie on the parent domain (localStorage is per subdomain, so it can't).
+
+## Analytics
+
+Each page (home, the blog list, and every post) sends one beacon to `POST /api/track` after it loads. The backend drops bots and requests over 30 per IP per minute, then writes one row to Azure Table Storage (table `pageviews`, partitioned by UTC date) with the page, country, referring site (host only, or `direct`), and `mobile`/`desktop`. IP addresses and user agents are not stored.
+
+Per-post totals are kept in a second table (`pageviewsposts`) and shown publicly on the blog. They're cached in Redis (`postviews:*` hash, 24h TTL) and incremented in place while cached.
+
+Country comes from the free [DB-IP Country Lite](https://db-ip.com/db/lite.php) database (CC BY 4.0), downloaded when the Docker image is built.
+
+| Env var | Purpose |
+| --- | --- |
+| `ANALYTICS_STORAGE_CONNECTION_STRING` | Storage account connection string. Unset: views are only logged. |
+| `ANALYTICS_TABLE` | Table name (default `pageviews`; post totals use `<name>posts`). |
+| `STATS_KEY` | Secret (at least 16 characters) for `GET /api/stats`. Unset: stats are disabled. |
+| `GEOIP_DB` | Path to the `.mmdb` file (default `geo/country.mmdb`). |
+
+To see the numbers: `curl -H "Authorization: Bearer $STATS_KEY" https://holmes-software.com/api/stats?days=30`
 
 ## Running locally
 

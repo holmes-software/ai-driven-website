@@ -19,3 +19,7 @@ typst = "0.14"
 typst-pdf = "0.14"
 redis = { version = "0.27", default-features = false, features = ["tokio-comp", "tokio-rustls-comp", "tls-rustls", "tls-rustls-webpki-roots", "connection-manager"] }
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+hmac = "0.12"
+sha2 = "0.10"
+base64 = "0.22"
+maxminddb = "0.24"

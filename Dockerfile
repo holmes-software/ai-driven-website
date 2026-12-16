@@ -30,7 +30,23 @@ RUN cd backend && touch src/main.rs \
          echo "backend binary is only $size bytes: placeholder build was reused" >&2; exit 1; \
        fi
 
-# ---------- Stage 3: minimal runtime image ----------
+# ---------- Stage 3: country database for analytics ----------
+# DB-IP's free IP-to-Country Lite database (CC BY 4.0, https://db-ip.com), refreshed on every
+# build. A new month's file can appear a few days late, so fall back to last month's. If both
+# downloads fail, the build continues and analytics records the country as "unknown".
+FROM debian:bookworm-slim AS geo
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /geo && cd /geo \
+    && for month in "$(date -u +%Y-%m)" "$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)"; do \
+         if curl -fsSL "https://download.db-ip.com/free/dbip-country-lite-${month}.mmdb.gz" -o country.mmdb.gz; then \
+           gunzip -f country.mmdb.gz && echo "using dbip-country-lite-${month}" && break; \
+         fi; \
+       done; \
+    [ -s country.mmdb ] || echo "WARNING: no country database downloaded; countries will be unknown" >&2
+
+# ---------- Stage 4: minimal runtime image ----------
 FROM debian:bookworm-slim
 WORKDIR /app
 RUN apt-get update \
@@ -40,6 +56,7 @@ COPY --from=backend  /src/backend/target/release/backend  /app/backend
 COPY --from=backend  /src/backend/data                    /app/data
 COPY --from=backend  /src/backend/templates               /app/templates
 COPY --from=frontend /app/dist                            /app/public
+COPY --from=geo      /geo/                                /app/geo/
 # Rocket reads address/port from these env vars; ACA defaults to 8080.
 ENV ROCKET_ADDRESS=0.0.0.0 \
     ROCKET_PORT=8080 \

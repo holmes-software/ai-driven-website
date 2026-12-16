@@ -412,8 +412,17 @@ button:disabled {
   text-decoration: underline;
 }
 
-.post-date {
+.post-date,
+.post-views {
   color: var(--w98-shadow);
+}
+
+.post-info {
+  white-space: nowrap;
+}
+
+.post-date + .post-views::before {
+  content: " · ";
 }
 
 .post-summary {

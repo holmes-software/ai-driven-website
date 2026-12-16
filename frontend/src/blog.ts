@@ -1,4 +1,5 @@
-import { escapeHtml, formatDate, websiteUrl } from "./util";
+import { escapeHtml, formatDate, formatViews, websiteUrl } from "./util";
+import { trackView } from "./track";
 import { syncTheme, wireThemeControls } from "./theme";
 
 interface PostSummary {
@@ -6,6 +7,7 @@ interface PostSummary {
   title: string;
   date: string; // YYYY-MM-DD
   summary: string;
+  views?: number; // absent when analytics isn't configured
 }
 
 interface PostFull {
@@ -13,6 +15,7 @@ interface PostFull {
   title: string;
   date: string;
   html: string;
+  views?: number;
 }
 
 /** The blog's root: "/" on its own subdomain, "/blog/" on the main site. */
@@ -38,7 +41,13 @@ async function showList() {
             <a class="post-link" href="${BLOG_ROOT}?post=${encodeURIComponent(p.slug)}">
               <div class="post-item-header">
                 <h3 class="post-title">${escapeHtml(p.title)}</h3>
-                <time class="post-date" datetime="${escapeHtml(p.date)}">${escapeHtml(formatDate(p.date))}</time>
+                <span class="post-info">
+                  <time class="post-date" datetime="${escapeHtml(p.date)}">${escapeHtml(formatDate(p.date))}</time>${
+                    p.views === undefined
+                      ? ""
+                      : `<span class="post-views">${escapeHtml(formatViews(p.views))}</span>`
+                  }
+                </span>
               </div>
               <p class="post-summary">${escapeHtml(p.summary)}</p>
             </a>
@@ -48,6 +57,7 @@ async function showList() {
   }
   const empty = $<HTMLElement>(".post-empty");
   if (empty) empty.hidden = posts.length > 0;
+  trackView("blog");
 }
 
 async function showPost(slug: string) {
@@ -72,6 +82,13 @@ async function showPost(slug: string) {
     time.textContent = formatDate(post.date);
     // Post HTML is rendered server-side from Markdown files committed to this repo.
     article.querySelector(".post-content")!.innerHTML = post.html;
+    const views = article.querySelector<HTMLElement>(".post-views");
+    if (views && post.views !== undefined) {
+      // Count this visit too: it's recorded just below.
+      views.textContent = formatViews(post.views + 1);
+      views.hidden = false;
+    }
+    trackView(`blog/${post.slug}`);
   } catch {
     article.querySelector(".post-heading")!.textContent = "Post not found";
     article.querySelector(".post-content")!.innerHTML =

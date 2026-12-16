@@ -44,10 +44,12 @@
       // <link> to the end of <head>, and it must exist here to be removed.
       try {
         const saved = JSON.parse(localStorage.getItem("ai-theme") || "null");
-        if (saved && saved.css) {
+        // A "~" cookie means the theme was reset on the other subdomain.
+        const reset = /(?:^|;\s*)ai-theme=~/.test(document.cookie);
+        if (saved && saved.css && !reset) {
           document
             .querySelectorAll("link[rel='stylesheet']")
-            .forEach((el) => el.remove());
+            .forEach((el) => (el.disabled = true));
           const el = document.createElement("style");
           el.id = "ai-styles";
           el.textContent = saved.css;
@@ -64,6 +66,7 @@
         spellcheck="false"
       />
       <button id="theme-apply" type="button">Restyle</button>
+      <button id="theme-reset" type="button">Reset</button>
     </div>
 
     <header class="site-header" data-path="C:\\Users\\Joshua\\Blog">
@@ -95,7 +98,9 @@
 
       <article id="blog-post" class="section post" hidden>
         <h2 class="post-heading"></h2>
-        <p class="post-meta"><time class="post-date"></time></p>
+        <p class="post-meta">
+          <time class="post-date"></time><span class="post-views" hidden></span>
+        </p>
         <div class="post-content"></div>
       </article>
     </main>

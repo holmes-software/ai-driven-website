@@ -41,6 +41,9 @@ pub struct PostSummary {
     pub title: String,
     pub date: String,
     pub summary: String,
+    /// Public view count; omitted when analytics isn't configured.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub views: Option<u64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -49,6 +52,8 @@ pub struct PostFull {
     pub title: String,
     pub date: String,
     pub html: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub views: Option<u64>,
 }
 
 /// Slugs come from file names and URLs: lowercase letters, digits and dashes only,
@@ -185,11 +190,13 @@ fn sort_newest_first(posts: &mut [Post]) {
 
 #[get("/blog")]
 pub async fn list_posts(state: &State<AppState>) -> Json<Vec<PostSummary>> {
+    let views = state.analytics.post_views().await;
     Json(
         load_posts(&state.blog_dir)
             .await
             .into_iter()
             .map(|p| PostSummary {
+                views: views.as_ref().map(|v| v.get(&p.slug).copied().unwrap_or(0)),
                 slug: p.slug,
                 title: p.title,
                 date: p.date.to_string(),
@@ -214,7 +221,13 @@ pub async fn get_post(slug: &str, state: &State<AppState>) -> Result<Json<PostFu
     if post.draft {
         return Err(Status::NotFound);
     }
+    let views = state
+        .analytics
+        .post_views()
+        .await
+        .map(|v| v.get(slug).copied().unwrap_or(0));
     Ok(Json(PostFull {
+        views,
         html: render_markdown(&post.body),
         slug: post.slug,
         title: post.title,

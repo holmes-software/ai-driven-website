@@ -12,6 +12,11 @@ import { cookieDomain, normalizeTheme } from "./util";
  * theme's *name* is therefore also kept in a cookie shared across the parent domain
  * (CSS is ~10 KB, too big for a cookie); when a page finds that cookie naming a different
  * theme than its own storage, it fetches that theme, a fast server-cache hit.
+ *
+ * Reset returns to the default (Windows 98) stylesheet. Themes only *disable* the
+ * default <link> rather than removing it, so Reset can switch it back on. A reset is
+ * shared with the other subdomain through the cookie value RESET_MARK, which can't
+ * collide with a theme name (those are lowercase letters and digits only).
  */
 
 export const STORAGE_KEY = "ai-theme";
@@ -24,13 +29,16 @@ interface SavedTheme {
 const $ = <T extends Element = Element>(sel: string) =>
   document.querySelector(sel) as T | null;
 
+/** The default stylesheet <link>s. Matched by rel, not id: Vite's build drops ids. */
+function defaultStylesheets() {
+  return document.querySelectorAll<HTMLLinkElement>("link[rel='stylesheet']");
+}
+
 export function applyCss(css: string) {
-  // Remove the default stylesheet and any previous theme so each theme starts from
-  // nothing, but keep the inline baseline <style> in each page. The default <link>
-  // is matched by rel, not id: Vite's production build drops its id attribute.
-  document
-    .querySelectorAll("link[rel='stylesheet'], style#ai-styles")
-    .forEach((el) => el.remove());
+  // Turn off the default stylesheet and drop any previous theme so each theme starts
+  // from nothing, but keep the inline baseline <style> in each page.
+  defaultStylesheets().forEach((link) => (link.disabled = true));
+  document.querySelectorAll("style#ai-styles").forEach((el) => el.remove());
   const el = document.createElement("style");
   el.id = "ai-styles";
   el.textContent = css;
@@ -46,6 +54,7 @@ function saveTheme(saved: SavedTheme) {
 }
 
 const COOKIE = "ai-theme";
+const RESET_MARK = "~";
 
 function setThemeCookie(theme: string) {
   const domain = cookieDomain(window.location.hostname);
@@ -59,10 +68,27 @@ function setThemeCookie(theme: string) {
   ].join("; ");
 }
 
-function themeCookie(): string | undefined {
+function rawThemeCookie(): string | undefined {
   const match = document.cookie.match(/(?:^|;\s*)ai-theme=([^;]*)/);
-  const theme = match ? normalizeTheme(decodeURIComponent(match[1])) : "";
+  return match ? decodeURIComponent(match[1]) : undefined;
+}
+
+function themeCookie(): string | undefined {
+  const raw = rawThemeCookie();
+  const theme = raw ? normalizeTheme(raw) : "";
   return theme || undefined;
+}
+
+/** Back to the default style, here and (via the cookie) on the other subdomain. */
+export function resetTheme() {
+  document.querySelectorAll("style#ai-styles").forEach((el) => el.remove());
+  defaultStylesheets().forEach((link) => (link.disabled = false));
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Nothing saved, or storage is unavailable.
+  }
+  setThemeCookie(RESET_MARK);
 }
 
 function savedThemeName(): string | undefined {
@@ -76,6 +102,10 @@ function savedThemeName(): string | undefined {
 
 /** Catch up with a theme chosen on another subdomain (see the comment at the top). */
 export function syncTheme() {
+  if (rawThemeCookie() === RESET_MARK) {
+    if (savedThemeName()) resetTheme();
+    return;
+  }
   const theme = themeCookie();
   if (theme && theme !== savedThemeName()) {
     loadStyles(theme).catch((e) => console.error(e));
@@ -156,6 +186,11 @@ export function wireThemeControls() {
       return;
     }
     loadStyles(theme).catch((e) => console.error(e));
+  });
+
+  $<HTMLButtonElement>("#theme-reset")?.addEventListener("click", () => {
+    resetTheme();
+    if (input) input.value = "";
   });
 
   input?.addEventListener("keydown", (e) => {

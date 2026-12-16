@@ -3,6 +3,7 @@ import {
   cookieDomain,
   escapeHtml,
   formatDate,
+  formatViews,
   normalizeTheme,
   websiteUrl,
 } from "./util";
@@ -82,5 +83,13 @@ describe("websiteUrl", () => {
       "https://holmes-software.com/",
     );
     expect(websiteUrl("http:", "localhost:5173")).toBe("/");
+  });
+});
+
+describe("formatViews", () => {
+  test("pluralizes and groups digits", () => {
+    expect(formatViews(0)).toBe("0 views");
+    expect(formatViews(1)).toBe("1 view");
+    expect(formatViews(1234)).toBe("1,234 views");
   });
 });

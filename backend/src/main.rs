@@ -4,6 +4,7 @@ extern crate rocket;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+mod analytics;
 mod blog;
 mod cache;
 mod hosts;
@@ -11,11 +12,13 @@ mod llm;
 mod profile;
 mod resume;
 mod styles;
+mod tables;
 mod theme;
 
 pub struct AppState {
     pub profile_path: PathBuf,
     pub blog_dir: PathBuf,
+    pub analytics: analytics::Analytics,
     pub cache: Arc<dyn cache::StyleCache>,
 }
 
@@ -36,6 +39,7 @@ async fn rocket() -> _ {
     let state = AppState {
         profile_path: base.join("data/profile.json"),
         blog_dir: base.join("data/blog"),
+        analytics: analytics::Analytics::from_env(base.join("data/blog")).await,
         cache: cache::build(cache_dir).await,
     };
 
@@ -47,6 +51,8 @@ async fn rocket() -> _ {
                 profile::get_profile,
                 blog::list_posts,
                 blog::get_post,
+                analytics::track,
+                analytics::stats,
                 resume::get_resume,
                 styles::post_styles,
                 options,

@@ -1,5 +1,6 @@
 import { escapeHtml } from "./util";
 import { syncTheme, wireThemeControls } from "./theme";
+import { trackView } from "./track";
 
 interface Experience {
   title: string;
@@ -95,6 +96,7 @@ async function main() {
   wireControls();
   const profile = await fetchProfile();
   renderProfile(profile);
+  trackView("home");
 }
 
 main().catch((e) => {

@@ -52,3 +52,8 @@ export function websiteUrl(protocol: string, host: string): string {
     ? `${protocol}//${host.slice("blog.".length)}/`
     : "/";
 }
+
+/** "1 view", "1,234 views". */
+export function formatViews(n: number): string {
+  return `${n.toLocaleString("en-US")} ${n === 1 ? "view" : "views"}`;
+}
