@@ -56,7 +56,7 @@ frontend/                 Vite + TypeScript (no framework)
 | GET | `/api/blog/<slug>` | One post: `{ slug, title, date, html, views? }`. |
 | POST | `/api/track` | Body `{ "page": "home" \| "blog" \| "blog/<slug>", "referrer": string \| null }`. Records one page view (204). |
 | GET | `/api/stats?days=30` | Private analytics summary. Needs `STATS_KEY` as `?key=` or `Authorization: Bearer`. |
-| POST | `/api/styles` | Body `{ "theme": string }`. Returns `{ "css": string, "theme": string, "source": "cache"\|"llm" }`. |
+| POST | `/api/styles` | Body `{ "theme": string }`. Returns `{ "css": string, "theme": string, "source": "cache"\|"llm" }`. Themes not yet cached cost an LLM call, so they are limited to 6 per IP and 60 site-wide per minute (429 beyond). |
 
 ### Theme slug
 
@@ -128,6 +128,12 @@ Country comes from the free [DB-IP Country Lite](https://db-ip.com/db/lite.php) 
 | `GEOIP_DB` | Path to the `.mmdb` file (default `geo/country.mmdb`). |
 
 To see the numbers: `curl -H "Authorization: Bearer $STATS_KEY" https://holmes-software.com/api/stats?days=30`
+
+## Security
+
+- Every response carries a strict Content-Security-Policy (scripts, styles, fonts and API calls only from this site; images also from any HTTPS host), plus `nosniff`, `X-Frame-Options: DENY`, HSTS, and a Referrer-Policy (`src/security.rs`). Keep scripts in files (e.g. `frontend/public/restore-theme.js`): inline `<script>` is blocked.
+- Secrets (`AZURE_FOUNDRY_API_KEY`, `REDIS_URL`, `ANALYTICS_STORAGE_CONNECTION_STRING`, `STATS_KEY`) live only in Container App secrets, never in the repo.
+- LLM errors are logged, not returned to the client.
 
 ## Running locally
 

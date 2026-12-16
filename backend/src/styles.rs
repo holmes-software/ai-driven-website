@@ -40,6 +40,7 @@ pub fn validate_theme(s: &str) -> Result<String, &'static str> {
 #[post("/styles", data = "<req>")]
 pub async fn post_styles(
     req: Json<StylesRequest>,
+    ip: crate::ratelimit::ClientIp,
     state: &State<AppState>,
 ) -> Result<(ContentType, String), (Status, String)> {
     let req = req.into_inner();
@@ -54,11 +55,22 @@ pub async fn post_styles(
         });
     }
 
+    if !state.llm_per_ip.allow(ip.0) || !state.llm_global.allow(None) {
+        return Err((
+            Status::TooManyRequests,
+            "Too many new styles right now. Try again in a minute.".into(),
+        ));
+    }
+
     let css = match crate::llm::generate_css(&theme).await {
         Ok(css) => css,
         Err(e) => {
+            // Details stay in the logs; they can include the provider's response.
             eprintln!("[styles] LLM generation failed: {e:#}");
-            return Err((Status::ServiceUnavailable, format!("LLM unavailable: {e}")));
+            return Err((
+                Status::ServiceUnavailable,
+                "Style generation is unavailable right now.".into(),
+            ));
         }
     };
 

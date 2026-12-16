@@ -24,8 +24,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::net::IpAddr;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use chrono::{NaiveDate, Utc};
 use rocket::http::Status;
@@ -64,7 +63,7 @@ pub struct Analytics {
     redis: Option<redis::aio::ConnectionManager>,
     geo: Option<maxminddb::Reader<Vec<u8>>>,
     stats_key: Option<String>,
-    limiter: Mutex<HashMap<IpAddr, (Instant, u32)>>,
+    limiter: crate::ratelimit::RateLimiter,
     blog_dir: PathBuf,
 }
 
@@ -136,7 +135,10 @@ impl Analytics {
             redis,
             geo,
             stats_key: std::env::var("STATS_KEY").ok().filter(|k| k.len() >= 16),
-            limiter: Mutex::new(HashMap::new()),
+            limiter: crate::ratelimit::RateLimiter::new(
+                RATE_LIMIT_PER_MINUTE,
+                Duration::from_secs(60),
+            ),
             blog_dir,
         }
     }
@@ -145,28 +147,12 @@ impl Analytics {
         let (Some(geo), Some(ip)) = (&self.geo, ip) else {
             return "unknown".into();
         };
-        geo.lookup::<maxminddb::geoip2::Country>(ip)
-            .ok()
-            .and_then(|c| c.country)
-            .and_then(|c| c.iso_code)
-            .map(str::to_string)
-            .unwrap_or_else(|| "unknown".into())
+        country_code(geo, ip).unwrap_or_else(|| "unknown".into())
     }
 
     /// True if this IP may record another view this minute.
     fn allow(&self, ip: Option<IpAddr>) -> bool {
-        let Some(ip) = ip else { return true };
-        let mut map = self.limiter.lock().unwrap();
-        let now = Instant::now();
-        if map.len() > 10_000 {
-            map.retain(|_, (start, _)| now.duration_since(*start) < Duration::from_secs(60));
-        }
-        let entry = map.entry(ip).or_insert((now, 0));
-        if now.duration_since(entry.0) >= Duration::from_secs(60) {
-            *entry = (now, 0);
-        }
-        entry.1 += 1;
-        entry.1 <= RATE_LIMIT_PER_MINUTE
+        self.limiter.allow(ip)
     }
 
     /// Adds one to a post's public view count. Concurrent views are handled with ETags:
@@ -576,9 +562,30 @@ pub fn summarize(rows: &[Map<String, Value>], since: NaiveDate, days: i64) -> Va
     summary
 }
 
+/// ISO country code for an IP, if the database knows it.
+fn country_code(geo: &maxminddb::Reader<Vec<u8>>, ip: IpAddr) -> Option<String> {
+    let found = geo.lookup(ip).ok()?;
+    let country = found.decode::<maxminddb::geoip2::Country>().ok()??;
+    country.country.iso_code.map(str::to_string)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn looks_up_countries() {
+        let geo = maxminddb::Reader::open_readfile(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/data/test-country.mmdb"
+        ))
+        .unwrap();
+        let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+        assert_eq!(country_code(&geo, ip("8.8.8.8")).as_deref(), Some("US"));
+        assert_eq!(country_code(&geo, ip("81.2.69.160")).as_deref(), Some("GB"));
+        assert_eq!(country_code(&geo, ip("10.0.0.1")), None);
+        assert_eq!(country_code(&geo, ip("2001:db8::1")), None);
+    }
 
     #[test]
     fn client_ip_uses_last_forwarded_entry() {
