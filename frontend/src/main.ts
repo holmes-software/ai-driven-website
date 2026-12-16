@@ -125,9 +125,12 @@ function setControlsBusy(
 }
 
 function applyCss(css: string) {
-  // Replace only the theme stylesheet (the default <link> or a previous <style>),
-  // keeping the inline baseline rules in index.html.
-  document.querySelectorAll("#ai-styles").forEach((el) => el.remove());
+  // Remove the default stylesheet and any previous theme so each theme starts from
+  // nothing, but keep the inline baseline <style> in index.html. The default <link>
+  // is matched by rel, not id: Vite's production build drops its id attribute.
+  document
+    .querySelectorAll("link[rel='stylesheet'], style#ai-styles")
+    .forEach((el) => el.remove());
   const new_el = document.createElement("style");
   new_el.id = "ai-styles";
   new_el.textContent = css;
