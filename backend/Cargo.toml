@@ -18,3 +18,4 @@ typst-as-lib = { version = "0.15", features = ["typst-kit-embed-fonts", "typst-k
 typst = "0.14"
 typst-pdf = "0.14"
 redis = { version = "0.27", default-features = false, features = ["tokio-comp", "tokio-rustls-comp", "tls-rustls", "tls-rustls-webpki-roots", "connection-manager"] }
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }

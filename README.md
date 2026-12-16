@@ -21,17 +21,22 @@ backend/                  Rust + Rocket API
   src/styles.rs           POST /api/styles handler + theme validation
   src/llm.rs              Microsoft Foundry chat-completions client
   src/theme.rs            Theme-token validation + rendering to CSS
+  src/blog.rs             GET /api/blog and /api/blog/<slug> (Markdown posts)
   src/cache.rs            StyleCache trait + Redis and disk implementations
   src/resume.rs           GET /api/resume.pdf (Typst -> PDF)
   src/cors.rs             CORS fairing
   data/profile.json       Static profile data served at GET /api/profile
   data/images/            Profile pic & project images (served via Rocket FileServer)
+  data/blog/              Blog posts, one Markdown file each (see _TEMPLATE.md)
   templates/resume.typ    Typst template used by GET /api/resume.pdf
   templates/theme.css     Stylesheet template driven by the theme tokens
   cache/                  Disk-backed cache (debug builds only): <datetime>-<theme>-styles.css
 frontend/                 Vite + TypeScript (no framework)
-  index.html              Semantic structure for the LLM to style
-  src/main.ts             Fetch data, render content, request styles, download PDF
+  index.html              Home page
+  blog/index.html         Blog: intro, post list, and single-post view (?post=<slug>)
+  src/main.ts             Home page: fetch data, render content, download PDF
+  src/blog.ts             Blog page: list posts newest first, render a post
+  src/theme.ts            Restyle control shared by all pages; remembers the theme
   src/util.ts             Shared helpers (e.g. theme normalization)
   src/util.test.ts        Vitest unit tests for util.ts
 ```
@@ -43,6 +48,8 @@ frontend/                 Vite + TypeScript (no framework)
 | GET | `/api/profile` | Returns the JSON in `backend/data/profile.json`. |
 | GET | `/api/images/<path>` | Serves files from `backend/data/images/` via Rocket's `FileServer`. |
 | GET | `/api/resume.pdf` | Renders the resume PDF via Typst from `profile.json`. |
+| GET | `/api/blog` | Published posts, newest first: `[{ slug, title, date, summary }]`. |
+| GET | `/api/blog/<slug>` | One post: `{ slug, title, date, html }`. |
 | POST | `/api/styles` | Body `{ "theme": string }`. Returns `{ "css": string, "theme": string, "source": "cache"\|"llm" }`. |
 
 ### Theme slug
@@ -71,6 +78,22 @@ The styles endpoint calls **Microsoft Foundry** via its OpenAI-compatible chat-c
 - `AZURE_FOUNDRY_URL` — full request URL for your Foundry deployment's chat-completions endpoint.
 - `AZURE_FOUNDRY_API_KEY` — API key for the deployment.
 - `AZURE_FOUNDRY_MODEL` — optional; overrides the model name sent in the request.
+
+## Writing a blog post
+
+Add `backend/data/blog/<slug>.md` (lowercase letters, digits and dashes), starting from `backend/data/blog/_TEMPLATE.md`:
+
+```markdown
+---
+title: My post
+date: 2026-12-16
+summary: Optional teaser for the post list (defaults to the first paragraph).
+draft: true      # optional; remove to publish
+---
+Post body in Markdown.
+```
+
+Commit it to `main` (the GitHub web editor works fine) and the deploy publishes it. Images go in `backend/data/images/blog/` and are linked as `/api/images/blog/<file>`. A post with a broken header is skipped and logged rather than breaking the blog.
 
 ## Running locally
 

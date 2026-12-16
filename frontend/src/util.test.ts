@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { escapeHtml, normalizeTheme } from "./util";
+import { escapeHtml, formatDate, normalizeTheme } from "./util";
 
 describe("normalizeTheme", () => {
   test("lowercases", () => {
@@ -41,5 +41,16 @@ describe("escapeHtml", () => {
 
   test("leaves plain text unchanged", () => {
     expect(escapeHtml("hello world")).toBe("hello world");
+  });
+});
+
+describe("formatDate", () => {
+  test("formats ISO dates without timezone drift", () => {
+    expect(formatDate("2026-12-16")).toBe("December 16, 2026");
+    expect(formatDate("2026-01-01")).toBe("January 1, 2026");
+  });
+
+  test("returns unparseable input unchanged", () => {
+    expect(formatDate("someday")).toBe("someday");
   });
 });

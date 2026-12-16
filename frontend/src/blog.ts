@@ -1,0 +1,88 @@
+import { escapeHtml, formatDate } from "./util";
+import { wireThemeControls } from "./theme";
+
+interface PostSummary {
+  slug: string;
+  title: string;
+  date: string; // YYYY-MM-DD
+  summary: string;
+}
+
+interface PostFull {
+  slug: string;
+  title: string;
+  date: string;
+  html: string;
+}
+
+const $ = <T extends Element = Element>(sel: string) =>
+  document.querySelector(sel) as T | null;
+
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url} failed: ${res.status}`);
+  return res.json();
+}
+
+async function showList() {
+  const posts = await getJson<PostSummary[]>("/api/blog");
+  const list = $(".post-list");
+  if (list) {
+    list.innerHTML = posts
+      .map(
+        (p) => `
+          <li class="post-item">
+            <a class="post-link" href="/blog/?post=${encodeURIComponent(p.slug)}">
+              <div class="post-item-header">
+                <h3 class="post-title">${escapeHtml(p.title)}</h3>
+                <time class="post-date" datetime="${escapeHtml(p.date)}">${escapeHtml(formatDate(p.date))}</time>
+              </div>
+              <p class="post-summary">${escapeHtml(p.summary)}</p>
+            </a>
+          </li>`,
+      )
+      .join("");
+  }
+  const empty = $<HTMLElement>(".post-empty");
+  if (empty) empty.hidden = posts.length > 0;
+}
+
+async function showPost(slug: string) {
+  $<HTMLElement>("#blog-home")!.hidden = true;
+  $<HTMLElement>("#blog-posts")!.hidden = true;
+  const article = $<HTMLElement>("#blog-post")!;
+  article.hidden = false;
+  try {
+    const post = await getJson<PostFull>(
+      `/api/blog/${encodeURIComponent(slug)}`,
+    );
+    document.title = `${post.title} — Joshua Holmes`;
+    article.querySelector(".post-heading")!.textContent = post.title;
+    const time = article.querySelector<HTMLTimeElement>(".post-date")!;
+    time.dateTime = post.date;
+    time.textContent = formatDate(post.date);
+    // Post HTML is rendered server-side from Markdown files committed to this repo.
+    article.querySelector(".post-content")!.innerHTML = post.html;
+  } catch {
+    article.querySelector(".post-heading")!.textContent = "Post not found";
+    article.querySelector(".post-content")!.innerHTML =
+      "<p>That post doesn't exist (or isn't published yet).</p>";
+  }
+}
+
+async function main() {
+  wireThemeControls();
+  const slug = new URLSearchParams(window.location.search).get("post");
+  if (slug) await showPost(slug);
+  else await showList();
+}
+
+main().catch((e) => {
+  console.error(e);
+  document.body.insertAdjacentHTML(
+    "afterbegin",
+    `<pre style="color:red;padding:1rem">Failed to load: ${escapeHtml(
+      String(e),
+    )}</pre>`,
+  );
+});

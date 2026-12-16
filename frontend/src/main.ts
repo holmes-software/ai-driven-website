@@ -1,4 +1,5 @@
-import { escapeHtml, normalizeTheme } from "./util";
+import { escapeHtml } from "./util";
+import { wireThemeControls } from "./theme";
 
 interface Experience {
   title: string;
@@ -82,97 +83,8 @@ function renderProfile(profile: Profile) {
   }
 }
 
-async function loadStyles(theme: string) {
-  const themeInput = $<HTMLInputElement>("#theme-input");
-  const themeApply = $<HTMLButtonElement>("#theme-apply");
-  setControlsBusy(true, themeInput, themeApply);
-  try {
-    const res = await fetch("/api/styles", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ theme }),
-    });
-    if (!res.ok) throw new Error(`styles fetch failed: ${res.status}`);
-    const { css } = (await res.json()) as { css: string; source: string };
-    applyCss(css);
-  } finally {
-    setControlsBusy(false, themeInput, themeApply);
-  }
-}
-
-function setControlsBusy(
-  busy: boolean,
-  input: HTMLInputElement | null,
-  button: HTMLButtonElement | null,
-) {
-  if (input) {
-    input.disabled = busy;
-    input.setAttribute("aria-busy", String(busy));
-    if (busy) {
-      // Stash the original placeholder so we can restore it after loading.
-      input.dataset.defaultPlaceholder = input.placeholder;
-      input.value = "";
-      input.placeholder = "Loading...";
-    } else if (input.dataset.defaultPlaceholder !== undefined) {
-      input.placeholder = input.dataset.defaultPlaceholder;
-      delete input.dataset.defaultPlaceholder;
-    }
-  }
-  if (button) {
-    button.disabled = busy;
-    button.setAttribute("aria-busy", String(busy));
-  }
-}
-
-function applyCss(css: string) {
-  // Remove the default stylesheet and any previous theme so each theme starts from
-  // nothing, but keep the inline baseline <style> in index.html. The default <link>
-  // is matched by rel, not id: Vite's production build drops its id attribute.
-  document
-    .querySelectorAll("link[rel='stylesheet'], style#ai-styles")
-    .forEach((el) => el.remove());
-  const new_el = document.createElement("style");
-  new_el.id = "ai-styles";
-  new_el.textContent = css;
-  document.head.appendChild(new_el);
-}
-
-function flashInvalid(el: HTMLInputElement) {
-  // Restart the animation by removing and re-adding the class on the next frame.
-  el.classList.remove("invalid");
-  // Force reflow so the animation re-triggers reliably.
-  void el.offsetWidth;
-  el.classList.add("invalid");
-  window.setTimeout(() => el.classList.remove("invalid"), 450);
-}
-
 function wireControls() {
-  const themeInput = $<HTMLInputElement>("#theme-input");
-  const themeApply = $<HTMLButtonElement>("#theme-apply");
-
-  themeInput?.addEventListener("input", () => {
-    if (!themeInput) return;
-    const before = themeInput.value;
-    const after = normalizeTheme(before);
-    if (after !== before) {
-      themeInput.value = after;
-      flashInvalid(themeInput);
-    }
-  });
-
-  themeApply?.addEventListener("click", () => {
-    const theme = normalizeTheme(themeInput?.value || "");
-    if (!theme) {
-      if (themeInput) flashInvalid(themeInput);
-      return;
-    }
-    loadStyles(theme).catch((e) => console.error(e));
-  });
-
-  themeInput?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") themeApply?.click();
-  });
-
+  wireThemeControls();
   $<HTMLButtonElement>("#download-resume")?.addEventListener("click", () => {
     window.location.href = "/api/resume.pdf";
   });

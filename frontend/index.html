@@ -38,6 +38,23 @@
     </style>
   </head>
   <body>
+    <script>
+      // Re-apply the last generated theme before first paint (see src/theme.ts).
+      // In <body>, not <head>: the production build appends the default stylesheet's
+      // <link> to the end of <head>, and it must exist here to be removed.
+      try {
+        const saved = JSON.parse(localStorage.getItem("ai-theme") || "null");
+        if (saved && saved.css) {
+          document
+            .querySelectorAll("link[rel='stylesheet']")
+            .forEach((el) => el.remove());
+          const el = document.createElement("style");
+          el.id = "ai-styles";
+          el.textContent = saved.css;
+          document.head.appendChild(el);
+        }
+      } catch (e) {}
+    </script>
     <div class="theme-control">
       <input
         id="theme-input"
@@ -55,6 +72,7 @@
       <button id="download-resume" class="download-resume" type="button">
         Download Resume
       </button>
+      <a class="nav-button view-blog" href="/blog/">View Blog</a>
     </header>
 
     <main>

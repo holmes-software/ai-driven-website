@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blog — Joshua Holmes</title>
+    <link id="ai-styles" rel="stylesheet" href="../default.css" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <style>
+      /* Baseline rules for the theme-control feedback. Kept out of the
+         LLM-generated stylesheet so they aren't wiped on theme change. */
+      @keyframes ai-shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20% {
+          transform: translateX(-6px);
+        }
+        40% {
+          transform: translateX(6px);
+        }
+        60% {
+          transform: translateX(-4px);
+        }
+        80% {
+          transform: translateX(4px);
+        }
+      }
+      .theme-control input.invalid {
+        animation: ai-shake 0.4s ease;
+        background: #fee2e2 !important;
+        color: #991b1b !important;
+        border-radius: 999px !important;
+        outline: none !important;
+        box-shadow: 0 0 0 2px #dc2626 !important;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      // Re-apply the last generated theme before first paint (see src/theme.ts).
+      // In <body>, not <head>: the production build appends the default stylesheet's
+      // <link> to the end of <head>, and it must exist here to be removed.
+      try {
+        const saved = JSON.parse(localStorage.getItem("ai-theme") || "null");
+        if (saved && saved.css) {
+          document
+            .querySelectorAll("link[rel='stylesheet']")
+            .forEach((el) => el.remove());
+          const el = document.createElement("style");
+          el.id = "ai-styles";
+          el.textContent = saved.css;
+          document.head.appendChild(el);
+        }
+      } catch (e) {}
+    </script>
+    <div class="theme-control">
+      <input
+        id="theme-input"
+        type="text"
+        placeholder="Try: 'retro', 'animated', 'ugly', 'space'…"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button id="theme-apply" type="button">Restyle</button>
+    </div>
+
+    <header class="site-header">
+      <h1 class="name">Joshua Holmes</h1>
+      <p class="title">Blog</p>
+      <a class="nav-button" href="/">Back to Home</a>
+    </header>
+
+    <main>
+      <section id="blog-home" class="section blog-intro-section">
+        <h2>Welcome</h2>
+        <div class="blog-intro">
+          <p>
+            Hi, this is my blog page! In here, you will find typos, outdated
+            mental models, poorly worded sentences, and many other human
+            mistakes. Why is this my sales pitch? Because as we engage more with
+            models, I think there exists a stronger pull for humans to connect
+            with humans. So this blog page is an entirely human-written
+            evolution of my thoughts as a growing, changing software engineer. I
+            hope you enjoy.
+          </p>
+        </div>
+      </section>
+
+      <section id="blog-posts" class="section posts-section">
+        <h2>Posts</h2>
+        <ol class="post-list"></ol>
+        <p class="post-empty" hidden>No posts yet. Check back soon!</p>
+      </section>
+
+      <article id="blog-post" class="section post" hidden>
+        <a class="back-link" href="/blog/">← All posts</a>
+        <h2 class="post-heading"></h2>
+        <p class="post-meta"><time class="post-date"></time></p>
+        <div class="post-content"></div>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <a
+        href="https://github.com/holmes-software"
+        target="_blank"
+        rel="noopener"
+        >GitHub</a
+      >
+      <a
+        href="https://www.linkedin.com/in/holmes-software"
+        target="_blank"
+        rel="noopener"
+        >LinkedIn</a
+      >
+    </footer>
+
+    <script type="module" src="/src/blog.ts"></script>
+  </body>
+</html>
