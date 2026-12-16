@@ -1,7 +1,9 @@
-# syntax=docker/dockerfile:1.7
+# Base images come from AWS's mirror of the Docker official images rather than
+# Docker Hub, whose limits on shared CI IPs have failed deploys. No `# syntax=` line,
+# for the same reason: the built-in Dockerfile frontend is enough.
 
 # ---------- Stage 1: build the frontend bundle ----------
-FROM node:20-alpine AS frontend
+FROM public.ecr.aws/docker/library/node:20-alpine AS frontend
 WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
@@ -10,7 +12,7 @@ RUN npm run build
 # /app/dist now contains index.html + assets/
 
 # ---------- Stage 2: build the Rust binary in release mode ----------
-FROM rust:1-bookworm AS backend
+FROM public.ecr.aws/docker/library/rust:1-bookworm AS backend
 ARG CACHE_VERSION
 WORKDIR /src
 # Cache deps separately from source for faster rebuilds.
@@ -34,7 +36,7 @@ RUN cd backend && touch src/main.rs \
 # DB-IP's free IP-to-Country Lite database (CC BY 4.0, https://db-ip.com), refreshed on every
 # build. A new month's file can appear a few days late, so fall back to last month's. If both
 # downloads fail, the build continues and analytics records the country as "unknown".
-FROM debian:bookworm-slim AS geo
+FROM public.ecr.aws/docker/library/debian:bookworm-slim AS geo
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
@@ -47,7 +49,7 @@ RUN mkdir -p /geo && cd /geo \
     [ -s country.mmdb ] || echo "WARNING: no country database downloaded; countries will be unknown" >&2
 
 # ---------- Stage 4: minimal runtime image ----------
-FROM debian:bookworm-slim
+FROM public.ecr.aws/docker/library/debian:bookworm-slim
 WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
