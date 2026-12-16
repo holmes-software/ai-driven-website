@@ -55,11 +55,8 @@ pub async fn post_styles(
         });
     }
 
-    if !state.llm_per_ip.allow(ip.0) || !state.llm_global.allow(None) {
-        return Err((
-            Status::TooManyRequests,
-            "Too many new styles right now. Try again in a minute.".into(),
-        ));
+    if let Err(blocked) = state.llm_limits.check(ip.0).await {
+        return Err((Status::TooManyRequests, blocked.message().into()));
     }
 
     let css = match crate::llm::generate_css(&theme).await {

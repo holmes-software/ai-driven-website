@@ -116,13 +116,28 @@ async function loadStyles(theme: string) {
   const input = $<HTMLInputElement>("#theme-input");
   const button = $<HTMLButtonElement>("#theme-apply");
   setControlsBusy(true, input, button);
+  showMessage(null);
   try {
-    const res = await fetch("/api/styles", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ theme }),
-    });
-    if (!res.ok) throw new Error(`styles fetch failed: ${res.status}`);
+    let res: Response;
+    try {
+      res = await fetch("/api/styles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theme }),
+      });
+    } catch (e) {
+      showMessage(GENERIC_FAILURE);
+      throw e;
+    }
+    if (!res.ok) {
+      // Limits (429) and an unavailable LLM (503) come with a message for visitors.
+      const text =
+        res.status === 429 || res.status === 503
+          ? (await res.text()).trim()
+          : "";
+      showMessage(text || GENERIC_FAILURE);
+      throw new Error(`styles fetch failed: ${res.status}`);
+    }
     const { css } = (await res.json()) as { css: string; source: string };
     applyCss(css);
     saveTheme({ theme, css });
@@ -130,6 +145,16 @@ async function loadStyles(theme: string) {
   } finally {
     setControlsBusy(false, input, button);
   }
+}
+
+const GENERIC_FAILURE = "Couldn't restyle right now. Please try again.";
+
+/** Shows a message under the restyle controls, or hides it when given null. */
+function showMessage(text: string | null) {
+  const el = $<HTMLElement>("#theme-message");
+  if (!el) return;
+  el.textContent = text ?? "";
+  el.hidden = !text;
 }
 
 function setControlsBusy(
@@ -190,6 +215,7 @@ export function wireThemeControls() {
 
   $<HTMLButtonElement>("#theme-reset")?.addEventListener("click", () => {
     resetTheme();
+    showMessage(null);
     if (input) input.value = "";
   });
 

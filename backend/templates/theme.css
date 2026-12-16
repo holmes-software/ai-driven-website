@@ -66,6 +66,27 @@ main {
   box-shadow: var(--shadow);
 }
 
+/* Sits just below the restyle box, at its width, without resizing it. */
+.theme-message {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: var(--border-width) var(--border-style) var(--border-color);
+  border-radius: calc(var(--radius) + 6px);
+  box-shadow: var(--shadow);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.theme-message[hidden] {
+  display: none;
+}
+
 #theme-input {
   font: inherit;
   min-width: 200px;

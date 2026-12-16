@@ -8,6 +8,7 @@ mod analytics;
 mod blog;
 mod cache;
 mod hosts;
+mod limits;
 mod llm;
 mod profile;
 mod ratelimit;
@@ -22,9 +23,8 @@ pub struct AppState {
     pub blog_dir: PathBuf,
     pub analytics: analytics::Analytics,
     pub cache: Arc<dyn cache::StyleCache>,
-    /// New themes cost an LLM call: limit them per visitor and site-wide.
-    pub llm_per_ip: ratelimit::RateLimiter,
-    pub llm_global: ratelimit::RateLimiter,
+    /// New themes cost an LLM call, so they are limited (see limits.rs).
+    pub llm_limits: limits::LlmLimits,
 }
 
 #[options("/<_..>")]
@@ -46,8 +46,7 @@ async fn rocket() -> _ {
         blog_dir: base.join("data/blog"),
         analytics: analytics::Analytics::from_env(base.join("data/blog")).await,
         cache: cache::build(cache_dir).await,
-        llm_per_ip: ratelimit::RateLimiter::new(6, std::time::Duration::from_secs(60)),
-        llm_global: ratelimit::RateLimiter::new(60, std::time::Duration::from_secs(60)),
+        llm_limits: limits::LlmLimits::from_env().await,
     };
 
     let r = rocket::build()

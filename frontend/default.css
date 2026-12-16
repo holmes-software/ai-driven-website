@@ -74,6 +74,24 @@ main {
   z-index: 100;
 }
 
+/* Sits just below the restyle box, at its width, without resizing it. */
+.theme-message {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  background: var(--w98-surface);
+  box-shadow: var(--w98-border-window);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.theme-message[hidden] {
+  display: none;
+}
+
 /* ---------- Inputs (sunken) ---------- */
 
 #theme-input {

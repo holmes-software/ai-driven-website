@@ -56,7 +56,7 @@ frontend/                 Vite + TypeScript (no framework)
 | GET | `/api/blog/<slug>` | One post: `{ slug, title, date, html, views? }`. |
 | POST | `/api/track` | Body `{ "page": "home" \| "blog" \| "blog/<slug>", "referrer": string \| null }`. Records one page view (204). |
 | GET | `/api/stats?days=30` | Private analytics summary. Needs `STATS_KEY` as `?key=` or `Authorization: Bearer`. |
-| POST | `/api/styles` | Body `{ "theme": string }`. Returns `{ "css": string, "theme": string, "source": "cache"\|"llm" }`. Themes not yet cached cost an LLM call, so they are limited to 6 per IP and 60 site-wide per minute (429 beyond). |
+| POST | `/api/styles` | Body `{ "theme": string }`. Returns `{ "css": string, "theme": string, "source": "cache"\|"llm" }`. Themes not yet cached cost an LLM call and are limited (see below); over a limit it returns 429 with a message for the visitor. |
 
 ### Theme slug
 
@@ -128,6 +128,19 @@ Country comes from the free [DB-IP Country Lite](https://db-ip.com/db/lite.php) 
 | `GEOIP_DB` | Path to the `.mmdb` file (default `geo/country.mmdb`). |
 
 To see the numbers: `curl -H "Authorization: Bearer $STATS_KEY" https://holmes-software.com/api/stats?days=30`
+
+### New-theme limits
+
+Each theme that isn't cached yet costs one LLM call (roughly $0.001 with gpt-4.1-mini). Cached themes are never limited. Periods are calendar periods in UTC.
+
+| Limit | Applies to |
+| --- | --- |
+| 100 per minute | whole site |
+| 100,000 per month | whole site |
+| 1,000 per day | each visitor |
+| 10,000 per month | each visitor |
+
+A visitor is an IP address (IPv6 by /64). Counters live in Redis (`llmlimit:*`) so they survive deploys; visitors appear there only as a hash of their address, kept up to 32 days. Without Redis the same limits are counted in memory. Limits and messages are in `backend/src/limits.rs`.
 
 ## Security
 

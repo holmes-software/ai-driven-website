@@ -50,7 +50,7 @@ impl RateLimiter {
 
 /// IPv4 addresses count individually; IPv6 by /64, since one subscriber usually gets
 /// a whole /64 and could otherwise rotate through addresses.
-fn bucket(ip: IpAddr) -> IpAddr {
+pub(crate) fn bucket(ip: IpAddr) -> IpAddr {
     match ip {
         IpAddr::V4(_) => ip,
         IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
