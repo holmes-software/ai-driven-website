@@ -132,7 +132,8 @@ button:disabled {
 }
 
 .site-header::before {
-  content: "C:\\\\Users\\\\Joshua";
+  /* Each page sets its own path on the header, e.g. data-path="C:\\Users\\Joshua\\Home". */
+  content: attr(data-path);
   display: block;
   background: linear-gradient(
     90deg,
@@ -159,6 +160,11 @@ button:disabled {
 
 .site-header .download-resume {
   margin: 0 12px 12px;
+}
+
+/* Pages without a subtitle (the blog) still need a gap under the name. */
+.site-header .name + .nav-button {
+  margin-top: 12px;
 }
 
 /* ---------- Sections rendered as windows ---------- */
@@ -414,13 +420,8 @@ button:disabled {
   margin: 4px 0 0;
 }
 
-.back-link {
-  display: inline-block;
-  color: var(--w98-link);
-}
-
 .post-heading {
-  margin: 8px 8px 0;
+  margin: 0 0 0;
   font-size: 20px;
 }
 

@@ -50,6 +50,12 @@ async function showList() {
 async function showPost(slug: string) {
   $<HTMLElement>("#blog-home")!.hidden = true;
   $<HTMLElement>("#blog-posts")!.hidden = true;
+  // The header button leads home from the post list; on a post it leads back to the list.
+  const nav = $<HTMLAnchorElement>(".header-nav");
+  if (nav) {
+    nav.href = "/blog/";
+    nav.textContent = "← All Posts";
+  }
   const article = $<HTMLElement>("#blog-post")!;
   article.hidden = false;
   try {

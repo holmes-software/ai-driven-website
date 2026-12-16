@@ -152,6 +152,11 @@ button:disabled {
   background: var(--hero-btn-bg);
 }
 
+/* Pages without a subtitle (the blog) still need a gap under the name. */
+.site-header .name + .nav-button {
+  margin-top: 1.4rem;
+}
+
 .site-header .title {
   margin: 0.4rem 0 1.4rem;
   font-size: 1.25rem;
@@ -421,17 +426,6 @@ button:disabled {
 
 .post-empty {
   color: var(--muted);
-}
-
-.back-link {
-  display: inline-block;
-  margin-bottom: 1rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.back-link:hover {
-  text-decoration: underline;
 }
 
 .post-heading {
