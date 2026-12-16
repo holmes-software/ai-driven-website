@@ -9,6 +9,7 @@ mod llm;
 mod profile;
 mod resume;
 mod styles;
+mod theme;
 
 pub struct AppState {
     pub profile_path: PathBuf,

@@ -8,7 +8,7 @@ https://holmes-software.com
 
 ## About project
 
-A personal-resume website where the visual style is generated on demand by an LLM. The page content (about, experience, projects) is served from a small Rust/Rocket backend, and the styles are produced by an LLM hosted on Microsoft Foundry from a theme prompt + the rendered HTML. A "Download Resume" button generates a PDF on the fly from the same data using Typst.
+A personal-resume website where the visual style is generated on demand by an LLM. The page content (about, experience, projects) is served from a small Rust/Rocket backend, and the styles are produced by an LLM hosted on Microsoft Foundry from a theme prompt. The model picks a small set of design tokens (colors, fonts, shapes, effects) as JSON, which the backend validates and renders into a full stylesheet from a template, so a restyle takes about a second instead of generating a whole stylesheet token by token. A "Download Resume" button generates a PDF on the fly from the same data using Typst.
 
 This repo is a replacement of my [personal website](https://github.com/holmes-software/personal-website).
 
@@ -20,12 +20,14 @@ backend/                  Rust + Rocket API
   src/profile.rs          GET /api/profile handler
   src/styles.rs           POST /api/styles handler + theme validation
   src/llm.rs              Microsoft Foundry chat-completions client
+  src/theme.rs            Theme-token validation + rendering to CSS
   src/cache.rs            StyleCache trait + Redis and disk implementations
   src/resume.rs           GET /api/resume.pdf (Typst -> PDF)
   src/cors.rs             CORS fairing
   data/profile.json       Static profile data served at GET /api/profile
   data/images/            Profile pic & project images (served via Rocket FileServer)
   templates/resume.typ    Typst template used by GET /api/resume.pdf
+  templates/theme.css     Stylesheet template driven by the theme tokens
   cache/                  Disk-backed cache (debug builds only): <datetime>-<theme>-styles.css
 frontend/                 Vite + TypeScript (no framework)
   index.html              Semantic structure for the LLM to style
@@ -41,7 +43,7 @@ frontend/                 Vite + TypeScript (no framework)
 | GET | `/api/profile` | Returns the JSON in `backend/data/profile.json`. |
 | GET | `/api/images/<path>` | Serves files from `backend/data/images/` via Rocket's `FileServer`. |
 | GET | `/api/resume.pdf` | Renders the resume PDF via Typst from `profile.json`. |
-| POST | `/api/styles` | Body `{ "html": string, "theme": string }`. Returns `{ "css": string, "theme": string, "source": "cache"\|"llm" }`. |
+| POST | `/api/styles` | Body `{ "theme": string }`. Returns `{ "css": string, "theme": string, "source": "cache"\|"llm" }`. |
 
 ### Theme slug
 
@@ -51,7 +53,7 @@ frontend/                 Vite + TypeScript (no framework)
 - **Cache-key safety.** The slug becomes part of disk filenames and Redis keys; the alphabet keeps it filesystem- and Redis-safe and forecloses path traversal.
 - **Cache-cardinality cap.** Per-theme caching invites enumeration; the length cap bounds growth.
 
-Note: the bigger surface is the LLM-generated CSS itself (which can `@import`, `url(...)`, fingerprint via selectors, etc.). A Content-Security-Policy is the right defense for that and is recommended as a follow-up.
+The LLM never writes CSS directly: it returns JSON tokens, and `src/theme.rs` accepts only hex colors, allowlisted keywords and clamped numbers, falling back to a default for any invalid field. Text and accent colors that fail WCAG contrast are swapped for black or white. So model output can't `@import`, `url(...)` or otherwise inject CSS.
 
 ### Caching
 
@@ -64,10 +66,11 @@ Only successful LLM responses are cached; built-in fallbacks are not (so a trans
 
 ### LLM provider
 
-The styles endpoint calls **Microsoft Foundry** via its OpenAI-compatible chat-completions API. The model is selected on the Foundry side. If the call fails (or no credentials are set), the endpoint returns a built-in default stylesheet so the site still works locally.
+The styles endpoint calls **Microsoft Foundry** via its OpenAI-compatible chat-completions API. It uses a non-reasoning model (`grok-4-1-fast-non-reasoning` by default) with a 10 s timeout, since the reply is only a few hundred tokens of JSON. If the call fails (or no credentials are set), the endpoint returns a built-in default stylesheet so the site still works locally.
 
 - `AZURE_FOUNDRY_URL` — full request URL for your Foundry deployment's chat-completions endpoint.
 - `AZURE_FOUNDRY_API_KEY` — API key for the deployment.
+- `AZURE_FOUNDRY_MODEL` — optional; overrides the model name sent in the request.
 
 ## Running locally
 

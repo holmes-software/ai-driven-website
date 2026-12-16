@@ -83,8 +83,6 @@ function renderProfile(profile: Profile) {
 }
 
 async function loadStyles(theme: string) {
-  // Get the HTML before any themes are changed to be marked as "busy"
-  const html = getStylelessHtml();
   const themeInput = $<HTMLInputElement>("#theme-input");
   const themeApply = $<HTMLButtonElement>("#theme-apply");
   setControlsBusy(true, themeInput, themeApply);
@@ -92,7 +90,7 @@ async function loadStyles(theme: string) {
     const res = await fetch("/api/styles", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ html, theme }),
+      body: JSON.stringify({ theme }),
     });
     if (!res.ok) throw new Error(`styles fetch failed: ${res.status}`);
     const { css } = (await res.json()) as { css: string; source: string };
@@ -100,14 +98,6 @@ async function loadStyles(theme: string) {
   } finally {
     setControlsBusy(false, themeInput, themeApply);
   }
-}
-
-function getStylelessHtml() {
-  const clone = document.documentElement.cloneNode(true) as HTMLElement;
-  clone
-    .querySelectorAll("style, link[rel='stylesheet']")
-    .forEach((n) => n.remove());
-  return clone.outerHTML;
 }
 
 function setControlsBusy(
@@ -135,9 +125,9 @@ function setControlsBusy(
 }
 
 function applyCss(css: string) {
-  document
-    .querySelectorAll("style, link[rel='stylesheet']")
-    .forEach((el) => el.remove());
+  // Replace only the theme stylesheet (the default <link> or a previous <style>),
+  // keeping the inline baseline rules in index.html.
+  document.querySelectorAll("#ai-styles").forEach((el) => el.remove());
   const new_el = document.createElement("style");
   new_el.id = "ai-styles";
   new_el.textContent = css;

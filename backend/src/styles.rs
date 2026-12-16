@@ -7,7 +7,6 @@ use crate::AppState;
 
 #[derive(Debug, Deserialize)]
 pub struct StylesRequest {
-    pub html: String,
     pub theme: String,
 }
 
@@ -55,7 +54,7 @@ pub async fn post_styles(
         });
     }
 
-    let css = match crate::llm::generate_css(&req.html, &theme).await {
+    let css = match crate::llm::generate_css(&theme).await {
         Ok(css) => css,
         Err(e) => {
             eprintln!("[styles] LLM generation failed: {e:#}");

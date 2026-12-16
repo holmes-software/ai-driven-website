@@ -1,62 +1,53 @@
 use anyhow::{anyhow, Context, Result};
 
-fn build_messages_prompt(html: &str, theme: &str) -> String {
+use crate::theme::{extract_json, Theme, SCHEMA_PROMPT};
+
+fn build_messages_prompt(theme: &str) -> String {
     format!(
-        "Generate a complete, modern, responsive CSS stylesheet for the HTML below, \
-         applying the theme: \"{theme}\".\n\n\
-         Style every section (header, about, experience, projects, footer). \
-         Use the existing class names and element structure exactly as written. \
-         The header should feel hero-like with the name prominent. \
-         Project cards should be visually distinct and arranged in a responsive grid. \
-         Experience entries should be self-contained cards with the role/company \
-         and date badge in each card header. \
-         Be tasteful: good typography, spacing, contrast, and a cohesive palette.\n\n\
-         HTML:\n```html\n{html}\n```"
+        "Design a visual theme for a software engineer's personal resume website. \
+         The theme is: \"{theme}\". Interpret it boldly and creatively, but keep \
+         text readable.\n\n{SCHEMA_PROMPT}"
     )
 }
 
-const SYSTEM_PROMPT: &str = "You are a senior front-end designer. \
-    You output ONLY raw CSS. \
-    No markdown fences, no commentary, no explanations, no surrounding prose.";
+const SYSTEM_PROMPT: &str = "You are a senior visual designer. \
+    You output ONLY a single minified JSON object. \
+    No markdown fences, no commentary, no explanations.";
 
-const MODEL_NAME: &str = "grok-4-1-fast-reasoning";
+/// A non-reasoning model: the output is a small JSON object, so a reasoning pass
+/// only adds latency. Override with AZURE_FOUNDRY_MODEL.
+const DEFAULT_MODEL: &str = "grok-4-1-fast-non-reasoning";
 
-fn strip_code_fences(s: &str) -> &str {
-    let s = s.trim();
-    if let Some(rest) = s.strip_prefix("```css") {
-        return rest.trim().trim_end_matches("```").trim();
-    }
-    if let Some(rest) = s.strip_prefix("```") {
-        return rest.trim().trim_end_matches("```").trim();
-    }
-    s
-}
+/// Upper bound on a theme request. The expected reply is ~250 tokens (about a second);
+/// anything slower than this is treated as a failure rather than leaving the user waiting.
+const REQUEST_TIMEOUT_SECS: u64 = 10;
 
 fn http_client() -> Result<reqwest::Client> {
     reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(120))
+        .timeout(std::time::Duration::from_secs(REQUEST_TIMEOUT_SECS))
         .build()
         .context("building HTTP client")
 }
 
-/// Generate a CSS stylesheet via Microsoft Foundry's chat-completions endpoint.
-/// The model is selected on the Foundry side; this client is model-agnostic.
-pub async fn generate_css(html: &str, theme: &str) -> Result<String> {
+/// Generate a CSS stylesheet for `theme`: the model picks design tokens via Microsoft
+/// Foundry's chat-completions endpoint, and `Theme::to_css` renders them.
+pub async fn generate_css(theme: &str) -> Result<String> {
     let url =
         std::env::var("AZURE_FOUNDRY_URL").map_err(|_| anyhow!("AZURE_FOUNDRY_URL not set"))?;
     let api_key = std::env::var("AZURE_FOUNDRY_API_KEY")
         .map_err(|_| anyhow!("AZURE_FOUNDRY_API_KEY not set"))?;
     let auth = format!("Bearer {}", api_key);
+    let model = std::env::var("AZURE_FOUNDRY_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_string());
 
     let body = serde_json::json!({
         "messages": [
             { "role": "system", "content": SYSTEM_PROMPT },
-            { "role": "user", "content": build_messages_prompt(html, theme) }
+            { "role": "user", "content": build_messages_prompt(theme) }
         ],
-        "max_completion_tokens": 8000,
+        "max_completion_tokens": 600,
         "temperature": 1,
         "top_p": 1,
-        "model": MODEL_NAME,
+        "model": model,
     });
 
     let resp = http_client()?
@@ -85,25 +76,7 @@ pub async fn generate_css(html: &str, theme: &str) -> Result<String> {
         .and_then(|t| t.as_str())
         .ok_or_else(|| anyhow!("unexpected Azure Foundry response shape: {text}"))?;
 
-    Ok(strip_code_fences(content).to_string())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::strip_code_fences;
-
-    #[test]
-    fn strips_css_fence() {
-        assert_eq!(strip_code_fences("```css\nbody{}\n```"), "body{}");
-    }
-
-    #[test]
-    fn strips_plain_fence() {
-        assert_eq!(strip_code_fences("```\nbody{}\n```"), "body{}");
-    }
-
-    #[test]
-    fn leaves_unfenced_alone() {
-        assert_eq!(strip_code_fences("  body{}  "), "body{}");
-    }
+    let tokens = extract_json(content)
+        .ok_or_else(|| anyhow!("model reply was not a JSON object: {content}"))?;
+    Ok(Theme::from_json(&tokens).to_css())
 }
