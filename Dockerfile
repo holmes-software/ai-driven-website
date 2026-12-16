@@ -17,9 +17,18 @@ WORKDIR /src
 COPY backend/Cargo.toml backend/Cargo.lock ./backend/
 RUN mkdir -p backend/src && echo "fn main() {}" > backend/src/main.rs \
     && cd backend && cargo build --release --quiet \
-    && rm -rf src target/release/deps/backend* target/release/backend*
+    && cargo clean --release -p backend \
+    && rm -rf src
 COPY backend ./backend
-RUN cd backend && CACHE_VERSION=${CACHE_VERSION} cargo build --release --quiet
+# `cargo clean -p` drops the placeholder binary wherever this Cargo version keeps it,
+# and `touch` makes the real sources newer than any leftover fingerprint. Without
+# both, Cargo can reuse the placeholder `fn main() {}` and ship a binary that exits at once.
+RUN cd backend && touch src/main.rs \
+    && CACHE_VERSION=${CACHE_VERSION} cargo build --release --quiet \
+    && size=$(stat -c %s target/release/backend) \
+    && if [ "$size" -lt 5000000 ]; then \
+         echo "backend binary is only $size bytes: placeholder build was reused" >&2; exit 1; \
+       fi
 
 # ---------- Stage 3: minimal runtime image ----------
 FROM debian:bookworm-slim
