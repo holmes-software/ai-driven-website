@@ -1,5 +1,5 @@
-import { escapeHtml, formatDate } from "./util";
-import { wireThemeControls } from "./theme";
+import { escapeHtml, formatDate, websiteUrl } from "./util";
+import { syncTheme, wireThemeControls } from "./theme";
 
 interface PostSummary {
   slug: string;
@@ -14,6 +14,9 @@ interface PostFull {
   date: string;
   html: string;
 }
+
+/** The blog's root: "/" on its own subdomain, "/blog/" on the main site. */
+const BLOG_ROOT = window.location.pathname.startsWith("/blog") ? "/blog/" : "/";
 
 const $ = <T extends Element = Element>(sel: string) =>
   document.querySelector(sel) as T | null;
@@ -32,7 +35,7 @@ async function showList() {
       .map(
         (p) => `
           <li class="post-item">
-            <a class="post-link" href="/blog/?post=${encodeURIComponent(p.slug)}">
+            <a class="post-link" href="${BLOG_ROOT}?post=${encodeURIComponent(p.slug)}">
               <div class="post-item-header">
                 <h3 class="post-title">${escapeHtml(p.title)}</h3>
                 <time class="post-date" datetime="${escapeHtml(p.date)}">${escapeHtml(formatDate(p.date))}</time>
@@ -53,7 +56,7 @@ async function showPost(slug: string) {
   // The header button leads home from the post list; on a post it leads back to the list.
   const nav = $<HTMLAnchorElement>(".header-nav");
   if (nav) {
-    nav.href = "/blog/";
+    nav.href = BLOG_ROOT;
     nav.textContent = "← All Posts";
   }
   const article = $<HTMLElement>("#blog-post")!;
@@ -78,6 +81,10 @@ async function showPost(slug: string) {
 
 async function main() {
   wireThemeControls();
+  syncTheme();
+  const nav = $<HTMLAnchorElement>(".header-nav");
+  if (nav)
+    nav.href = websiteUrl(window.location.protocol, window.location.host);
   const slug = new URLSearchParams(window.location.search).get("post");
   if (slug) await showPost(slug);
   else await showList();

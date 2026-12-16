@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { escapeHtml, formatDate, normalizeTheme } from "./util";
+import {
+  cookieDomain,
+  escapeHtml,
+  formatDate,
+  normalizeTheme,
+  websiteUrl,
+} from "./util";
 
 describe("normalizeTheme", () => {
   test("lowercases", () => {
@@ -52,5 +58,29 @@ describe("formatDate", () => {
 
   test("returns unparseable input unchanged", () => {
     expect(formatDate("someday")).toBe("someday");
+  });
+});
+
+describe("cookieDomain", () => {
+  test("shares across the main site, www and blog", () => {
+    expect(cookieDomain("holmes-software.com")).toBe("holmes-software.com");
+    expect(cookieDomain("blog.holmes-software.com")).toBe(
+      "holmes-software.com",
+    );
+    expect(cookieDomain("www.holmes-software.com")).toBe("holmes-software.com");
+  });
+
+  test("uses host-only cookies where Domain is invalid", () => {
+    expect(cookieDomain("localhost")).toBeUndefined();
+    expect(cookieDomain("127.0.0.1")).toBeUndefined();
+  });
+});
+
+describe("websiteUrl", () => {
+  test("points from the blog subdomain to the main site", () => {
+    expect(websiteUrl("https:", "blog.holmes-software.com")).toBe(
+      "https://holmes-software.com/",
+    );
+    expect(websiteUrl("http:", "localhost:5173")).toBe("/");
   });
 });

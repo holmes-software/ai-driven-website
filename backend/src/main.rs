@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 mod blog;
 mod cache;
+mod hosts;
 mod llm;
 mod profile;
 mod resume;
@@ -51,10 +52,17 @@ async fn rocket() -> _ {
                 options,
             ],
         )
+        .mount("/", routes![hosts::redirect_to_blog_host])
         .mount(
             "/api/images",
             rocket::fs::FileServer::from(images_dir).rank(10),
         );
+
+    // Serve the blog as the home page of its own subdomain, if one is configured.
+    let r = match hosts::blog_host() {
+        Some(blog_host) => r.attach(hosts::BlogHostRewrite { blog_host }),
+        None => r,
+    };
 
     // In release builds, also serve the bundled SPA from PUBLIC_DIR (default
     // `./public`). In dev we let Vite serve the frontend on its own port.

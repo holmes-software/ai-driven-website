@@ -1,5 +1,5 @@
 import { escapeHtml } from "./util";
-import { wireThemeControls } from "./theme";
+import { syncTheme, wireThemeControls } from "./theme";
 
 interface Experience {
   title: string;
@@ -85,6 +85,7 @@ function renderProfile(profile: Profile) {
 
 function wireControls() {
   wireThemeControls();
+  syncTheme();
   $<HTMLButtonElement>("#download-resume")?.addEventListener("click", () => {
     window.location.href = "/api/resume.pdf";
   });

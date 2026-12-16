@@ -1,11 +1,17 @@
-import { normalizeTheme } from "./util";
+import { cookieDomain, normalizeTheme } from "./util";
 
 /**
  * Theme handling shared by every page: the restyle control, applying generated CSS,
  * and remembering the last theme so it carries across pages and reloads.
  *
- * The saved CSS is applied before first paint by a small inline script in each page's
- * <head> (it reads the same localStorage key), so pages don't flash the default style.
+ * The saved CSS is applied before first paint by a small inline script at the top of
+ * each page's <body> (it reads the same localStorage key), so pages don't flash the
+ * default style.
+ *
+ * localStorage is per origin, so blog.<domain> can't see what the main site saved. The
+ * theme's *name* is therefore also kept in a cookie shared across the parent domain
+ * (CSS is ~10 KB, too big for a cookie); when a page finds that cookie naming a different
+ * theme than its own storage, it fetches that theme, a fast server-cache hit.
  */
 
 export const STORAGE_KEY = "ai-theme";
@@ -39,6 +45,43 @@ function saveTheme(saved: SavedTheme) {
   }
 }
 
+const COOKIE = "ai-theme";
+
+function setThemeCookie(theme: string) {
+  const domain = cookieDomain(window.location.hostname);
+  document.cookie = [
+    `${COOKIE}=${encodeURIComponent(theme)}`,
+    "Path=/",
+    "Max-Age=31536000",
+    "SameSite=Lax",
+    ...(domain ? [`Domain=${domain}`] : []),
+    ...(window.location.protocol === "https:" ? ["Secure"] : []),
+  ].join("; ");
+}
+
+function themeCookie(): string | undefined {
+  const match = document.cookie.match(/(?:^|;\s*)ai-theme=([^;]*)/);
+  const theme = match ? normalizeTheme(decodeURIComponent(match[1])) : "";
+  return theme || undefined;
+}
+
+function savedThemeName(): string | undefined {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    return saved?.theme;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Catch up with a theme chosen on another subdomain (see the comment at the top). */
+export function syncTheme() {
+  const theme = themeCookie();
+  if (theme && theme !== savedThemeName()) {
+    loadStyles(theme).catch((e) => console.error(e));
+  }
+}
+
 async function loadStyles(theme: string) {
   const input = $<HTMLInputElement>("#theme-input");
   const button = $<HTMLButtonElement>("#theme-apply");
@@ -53,6 +96,7 @@ async function loadStyles(theme: string) {
     const { css } = (await res.json()) as { css: string; source: string };
     applyCss(css);
     saveTheme({ theme, css });
+    setThemeCookie(theme);
   } finally {
     setControlsBusy(false, input, button);
   }

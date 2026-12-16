@@ -132,7 +132,7 @@ button:disabled {
 }
 
 .site-header::before {
-  /* Each page sets its own path on the header, e.g. data-path="C:\\Users\\Joshua\\Home". */
+  /* Each page sets its own path on the header, e.g. data-path="C:\\Users\\Joshua\\Blog". */
   content: attr(data-path);
   display: block;
   background: linear-gradient(

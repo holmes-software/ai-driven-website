@@ -22,6 +22,7 @@ backend/                  Rust + Rocket API
   src/llm.rs              Microsoft Foundry chat-completions client
   src/theme.rs            Theme-token validation + rendering to CSS
   src/blog.rs             GET /api/blog and /api/blog/<slug> (Markdown posts)
+  src/hosts.rs            Serves the blog from its own subdomain (BLOG_HOST)
   src/cache.rs            StyleCache trait + Redis and disk implementations
   src/resume.rs           GET /api/resume.pdf (Typst -> PDF)
   src/cors.rs             CORS fairing
@@ -94,6 +95,17 @@ Post body in Markdown.
 ```
 
 Commit it to `main` (the GitHub web editor works fine) and the deploy publishes it. Images go in `backend/data/images/blog/` and are linked as `/api/images/blog/<file>`. A post with a broken header is skipped and logged rather than breaking the blog.
+
+### Blog subdomain
+
+In production the blog lives at `https://blog.holmes-software.com`, served by the same container. Set `BLOG_HOST=blog.holmes-software.com` and the backend:
+
+- serves the blog page at `/` for requests to that host (`/?post=<slug>` for a post);
+- permanently redirects `/blog/...` on any other host to it, keeping the query string.
+
+Without `BLOG_HOST` (local dev, `just run-docker`) the blog is simply at `/blog/`. The domain also needs a DNS CNAME to the Container App, an `asuid.blog` TXT record, and a managed certificate on the app.
+
+The chosen theme carries between the main site and the blog via an `ai-theme` cookie on the parent domain (localStorage is per subdomain, so it can't).
 
 ## Running locally
 
