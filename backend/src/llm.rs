@@ -16,7 +16,7 @@ const SYSTEM_PROMPT: &str = "You are a senior visual designer. \
 
 /// A non-reasoning model: the output is a small JSON object, so a reasoning pass
 /// only adds latency. Override with AZURE_FOUNDRY_MODEL.
-const DEFAULT_MODEL: &str = "grok-4-1-fast-non-reasoning";
+const DEFAULT_MODEL: &str = "gpt-4.1-mini";
 
 /// Upper bound on a theme request. The expected reply is ~250 tokens (about a second);
 /// anything slower than this is treated as a failure rather than leaving the user waiting.

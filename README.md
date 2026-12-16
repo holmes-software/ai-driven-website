@@ -66,7 +66,7 @@ Only successful LLM responses are cached; built-in fallbacks are not (so a trans
 
 ### LLM provider
 
-The styles endpoint calls **Microsoft Foundry** via its OpenAI-compatible chat-completions API. It uses a non-reasoning model (`grok-4-1-fast-non-reasoning` by default) with a 10 s timeout, since the reply is only a few hundred tokens of JSON. If the call fails (or no credentials are set), the endpoint returns a built-in default stylesheet so the site still works locally.
+The styles endpoint calls **Microsoft Foundry** via its OpenAI-compatible chat-completions API. It uses a non-reasoning model (`gpt-4.1-mini` by default; the name must match a deployment in your Foundry project) with a 10 s timeout, since the reply is only a few hundred tokens of JSON. If the call fails (or no credentials are set), the endpoint returns a built-in default stylesheet so the site still works locally.
 
 - `AZURE_FOUNDRY_URL` — full request URL for your Foundry deployment's chat-completions endpoint.
 - `AZURE_FOUNDRY_API_KEY` — API key for the deployment.
