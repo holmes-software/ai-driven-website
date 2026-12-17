@@ -68,3 +68,30 @@
   #text(size: 8pt, fill: accent)[#proj.link]
   #v(4pt)
 ]
+
+// Education (resume only; the website does not render it)
+#let education = profile.at("education", default: ())
+#if education.len() > 0 [
+  #v(4pt)
+  #text(size: 13pt, weight: "bold", fill: accent)[Education]
+  #v(4pt)
+
+  #for edu in education [
+    #let degree = (edu.at("degree", default: none), edu.at("field", default: none)).filter(x => x != none).join(", ")
+    #let status = edu.at("status", default: "completed")
+    #let start = edu.at("start", default: none)
+    #let end = edu.at("end", default: none)
+    #let when = if start != none and end != none [#start -- #end] else if end != none [#end] else if start != none and status == "in_progress" [#start -- Present] else if start != none [#start] else []
+    #grid(
+      columns: (1fr, auto),
+      [
+        #text(weight: "bold", size: 11pt)[#edu.institution]
+        #if degree != none [ \ #text(style: "italic")[#degree]]
+        #if status == "in_progress" [ #text(size: 9pt, fill: gray)[(in progress)]]
+        #if status == "attended" [ #text(size: 9pt, fill: gray)[(attended)]]
+      ],
+      [#align(right)[#text(size: 9pt, fill: gray)[#when]]],
+    )
+    #v(4pt)
+  ]
+]

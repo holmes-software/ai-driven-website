@@ -51,6 +51,14 @@ pub async fn get_resume(state: &State<AppState>) -> Result<PdfResponse, Status> 
 }
 
 fn render_pdf(profile_json: &str) -> Result<Vec<u8>> {
+    let doc = compile(profile_json)?;
+    let pdf = typst_pdf::pdf(&doc, &typst_pdf::PdfOptions::default())
+        .map_err(|errs| anyhow!("typst pdf export errors: {errs:?}"))?;
+    Ok(pdf)
+}
+
+/// Lays out the resume template with this profile.
+fn compile(profile_json: &str) -> Result<typst::layout::PagedDocument> {
     use typst::foundations::{Dict, IntoValue, Str};
     use typst_as_lib::TypstEngine;
 
@@ -62,13 +70,97 @@ fn render_pdf(profile_json: &str) -> Result<Vec<u8>> {
     let mut inputs = Dict::new();
     inputs.insert(Str::from("profile"), profile_json.into_value());
 
-    let doc = engine
+    engine
         .compile_with_input(inputs)
         .output
-        .map_err(|errs| anyhow!("typst compile errors: {errs:?}"))?;
+        .map_err(|errs| anyhow!("typst compile errors: {errs:?}"))
+}
 
-    let pdf = typst_pdf::pdf(&doc, &typst_pdf::PdfOptions::default())
-        .map_err(|errs| anyhow!("typst pdf export errors: {errs:?}"))?;
+#[cfg(test)]
+mod tests {
+    use super::{compile, render_pdf};
+    use typst::layout::{Frame, FrameItem};
 
-    Ok(pdf)
+    fn real_profile() -> serde_json::Value {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/data/profile.json");
+        serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+    }
+
+    /// The resume's text, one line per laid-out run of text.
+    fn text_of(profile: &serde_json::Value) -> String {
+        fn walk(frame: &Frame, out: &mut String) {
+            for (_, item) in frame.items() {
+                match item {
+                    FrameItem::Group(group) => walk(&group.frame, out),
+                    FrameItem::Text(text) => {
+                        out.push_str(text.text.as_str());
+                        out.push('\n');
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let doc = compile(&profile.to_string()).expect("compiles");
+        let mut out = String::new();
+        for page in &doc.pages {
+            walk(&page.frame, &mut out);
+        }
+        out
+    }
+
+    #[test]
+    fn renders_the_real_profile_as_a_pdf() {
+        let pdf = render_pdf(&real_profile().to_string()).expect("renders");
+        assert!(pdf.starts_with(b"%PDF"));
+    }
+
+    #[test]
+    fn education_appears_only_when_present() {
+        let mut profile = real_profile();
+        profile.as_object_mut().unwrap().remove("education");
+        let text = text_of(&profile);
+        assert!(text.contains("Experience") && text.contains("Projects"));
+        assert!(!text.contains("Education"));
+        profile["education"] = serde_json::json!([]);
+        assert!(!text_of(&profile).contains("Education"));
+    }
+
+    #[test]
+    fn renders_every_kind_of_education_entry() {
+        let mut profile = real_profile();
+        profile["education"] = serde_json::json!([
+            {"institution": "Full Example University", "degree": "BS", "field": "Computer Science",
+             "status": "completed", "start": "Aug 2015", "end": "May 2019"},
+            {"institution": "Degree Only College", "degree": "Certificate", "field": null,
+             "status": "attended", "start": null, "end": "Feb 2022"},
+            {"institution": "Still Going Institute", "degree": null, "field": null,
+             "status": "in_progress", "start": "Jan 2025", "end": null},
+            {"institution": "No Dates School", "degree": null, "field": null,
+             "status": "completed", "start": null, "end": null}
+        ]);
+        let text = text_of(&profile);
+        for expected in [
+            "Education",
+            "Full Example University",
+            "BS, Computer Science",
+            "Aug 2015",
+            "May 2019",
+            "Degree Only College",
+            "Certificate",
+            "(attended)",
+            "Still Going Institute",
+            "(in progress)",
+            "Present",
+            "No Dates School",
+        ] {
+            assert!(text.contains(expected), "missing {expected:?} in:\n{text}");
+        }
+        // Template code must never leak into the document as text.
+        for leaked in ["filter", "join", "=>", "#let", "none"] {
+            assert!(
+                !text.contains(leaked),
+                "template code {leaked:?} leaked into:\n{text}"
+            );
+        }
+    }
 }
