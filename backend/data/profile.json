@@ -1,6 +1,6 @@
 {
   "about": {
-    "description": "Software Engineer at Microsoft with 4+ years experience in Rust, Zig, C, C#, Python, and TypeScript. Designed and lead front end work for porting satellite imagery viewer from legacy app to new app that we developed for thousands of sales reps and growers, which resulted in giving sales reps and growers powerful insights into grower's field health and allows sales reps to be a more knowledgeable resource to their customers.",
+    "description": "Outcome-driven Software Engineer with 5 years experience delivering results to stakeholders and building trust. I believe in building systems to improve engineering environments so failure is harder to achieve than success.",
     "profile_pic": "/api/images/profile.jpg"
   },
   "experience": [
@@ -10,7 +10,9 @@
       "start": "Jan 2026",
       "end": null,
       "achievements": [
-        "Building out Azure datacenters across the globe."
+        "Own the workflow that validates and launches setup for every new hardware deployment across Azure's 500+ datacenters.",
+        "Removed a file-share dependency that was disrupting deployments, cutting reads to zero while the deployment gate kept running ~43 jobs daily.",
+        "Built AI automation that leads feature development instead of relying on a human to lead, cutting research from days to hours and testing from hours to minutes."
       ]
     },
     {
@@ -19,9 +21,8 @@
       "start": "Apr 2023",
       "end": "Jan 2026",
       "achievements": [
-        "Led team's transition to common Docker, Bash, Terraform and Python tooling for CI/CD pipeline, unit tests, code-base structure, and more, for 15 repos resulting in uniform configuration across the team and organization for better maintainability.",
-        "Created new backend service for generating PDF field reports with SQS queue, AWS Lambda, and S3, to be used by up to 5k sales reps and growers when released to collect data about a farm field in a printable format.",
-        "Maintained containerized microservices to ingest 20M+ acres of satellite imagery of farm fields per year in Postgres DB, AWS S3 buckets, and AWS Lambdas, used by thousands of sales reps and growers to analyze and compare vegetative health."
+        "Maintained containerized AWS microservices ingesting 20M+ acres of satellite farm imagery yearly for thousands of sales reps and growers.",
+        "Led my team's move to shared Docker, Terraform and Python CI/CD tooling across 15 repos, standardizing configuration organization-wide."
       ]
     },
     {
@@ -30,30 +31,28 @@
       "start": "Mar 2022",
       "end": "Apr 2023",
       "achievements": [
-        "Saved $50,000 per year by developing web scraping bot using Node.js and Puppeteer on Google Cloud instance to retrieve data for internal MongoDB/Express.js sports API.",
-        "Built frontend reporting tools for internal app using Angular and TS to provide financial visibility.",
-        "Architected and developed new Affiliate and Referral programs with Python and Firebase to increase user base and engage new users."
+        "Saved $50,000 a year by building a Node.js and Puppeteer scraping bot that fed sports data into the company's API.",
+        "Architected and built affiliate and referral programs in Python and Firebase to drive user growth and engagement."
       ]
     }
   ],
-  "projects": [
+  "projects": [],
+  "education": [
     {
-      "title": "AI-Driven Personal Site",
-      "description": "A personal website where the visual style is generated on demand by an LLM from a theme prompt and the page's HTML.",
-      "image": "/api/images/projects/ai-site.svg",
-      "link": "https://github.com/holmes-software/ai-driven-website"
+      "institution": "Flatiron School",
+      "degree": "Certificate of Completion",
+      "field": "Software Engineering Coding Bootcamp",
+      "status": "completed",
+      "start": null,
+      "end": "Feb 2022"
     },
     {
-      "title": "Bevy",
-      "description": "A refreshingly simple data-driven game engine built in Rust. Assisted in redesign of single-threaded data store and communication with multi-threaded data; communicated with 30+ stakeholders to craft a fitting solution; documented new design and detailed technical implementation plans.",
-      "image": "/api/images/projects/bevy.png",
-      "link": "https://github.com/bevyengine/bevy"
-    },
-    {
-      "title": "Mach",
-      "description": "High-performance, truly cross-platform, robust & modular game engine, visualizations, and desktop/mobile GUI apps. Reintroduced native Linux support with X11 and Wayland using Zig after it had been scrapped due to lack of Linux developers, resulting in support for all major desktop platforms.",
-      "image": "/api/images/projects/mach.svg",
-      "link": "https://github.com/hexops/mach"
+      "institution": "Boise State University",
+      "degree": "Bachelor of Music",
+      "field": "Music Performance",
+      "status": "completed",
+      "start": null,
+      "end": "May 2019"
     }
   ]
 }
