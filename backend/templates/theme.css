@@ -371,6 +371,43 @@ button:disabled {
   color: var(--muted);
 }
 
+/* ---------- Favorite books ---------- */
+
+.books-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: calc(1.25rem * var(--space));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.book-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: var(--border-width) var(--border-style) var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.book-title {
+  margin: 0.6rem 0 0.2rem;
+  font-size: 1rem;
+  color: var(--heading-color);
+}
+
+.book-author {
+  margin: 0;
+  color: var(--muted);
+}
+
 /* ---------- Blog ---------- */
 
 .blog-intro,

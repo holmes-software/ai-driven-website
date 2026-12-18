@@ -333,6 +333,44 @@ button:disabled {
   margin: 0;
 }
 
+/* ---------- Favorite books ---------- */
+
+.books-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--w98-surface);
+  box-shadow: var(--w98-border-raised);
+  padding: 6px;
+}
+
+.book-cover {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: var(--w98-highlight);
+  box-shadow: var(--w98-border-sunken);
+  padding: 3px;
+}
+
+.book-title {
+  margin: 6px 0 2px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.book-author {
+  margin: 0;
+}
+
 /* ---------- Footer (status bar) ---------- */
 
 .site-footer {
