@@ -67,6 +67,10 @@ function renderProfile(profile: Profile) {
       .join("");
   }
 
+  // With no projects, drop the whole section rather than show an empty heading.
+  if (profile.projects.length === 0) {
+    $("#projects")?.remove();
+  }
   const grid = $(".projects-grid");
   if (grid) {
     grid.innerHTML = profile.projects

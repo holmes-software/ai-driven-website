@@ -58,15 +58,18 @@
 
 #v(4pt)
 
-// Projects
-#text(size: 13pt, weight: "bold", fill: accent)[Projects]
-#v(4pt)
-
-#for proj in profile.projects [
-  #text(weight: "bold")[#proj.title] \
-  #text(size: 9pt)[#proj.description] \
-  #text(size: 8pt, fill: accent)[#proj.link]
+// Projects (left out entirely when there are none)
+#let projects = profile.at("projects", default: ())
+#if projects.len() > 0 [
+  #text(size: 13pt, weight: "bold", fill: accent)[Projects]
   #v(4pt)
+
+  #for proj in projects [
+    #text(weight: "bold")[#proj.title] \
+    #text(size: 9pt)[#proj.description] \
+    #text(size: 8pt, fill: accent)[#proj.link]
+    #v(4pt)
+  ]
 ]
 
 // Education (resume only; the website does not render it)

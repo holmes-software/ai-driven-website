@@ -119,10 +119,24 @@ mod tests {
         let mut profile = real_profile();
         profile.as_object_mut().unwrap().remove("education");
         let text = text_of(&profile);
-        assert!(text.contains("Experience") && text.contains("Projects"));
+        assert!(text.contains("Experience"));
         assert!(!text.contains("Education"));
         profile["education"] = serde_json::json!([]);
         assert!(!text_of(&profile).contains("Education"));
+    }
+
+    #[test]
+    fn projects_appear_only_when_present() {
+        let mut profile = real_profile();
+        profile["projects"] = serde_json::json!([]);
+        let text = text_of(&profile);
+        assert!(text.contains("Experience"));
+        assert!(!text.contains("Projects"));
+        profile["projects"] = serde_json::json!([{
+            "title": "Sample", "description": "A sample project.",
+            "image": "/api/images/projects/x.png", "link": "https://example.com"
+        }]);
+        assert!(text_of(&profile).contains("Projects"));
     }
 
     #[test]
