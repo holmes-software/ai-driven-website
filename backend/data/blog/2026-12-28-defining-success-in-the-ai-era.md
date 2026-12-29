@@ -1,11 +1,11 @@
 ---
-title: The necessity of defining success in the AI era
+title: Defining success in the AI era
 date: 2026-12-28
 summary: Agents need a definition of success, just like a human does.
 draft: false
 ---
 
-# The necessity of defining success in the AI era
+# Defining success in the AI era
 
 ## The Need
 

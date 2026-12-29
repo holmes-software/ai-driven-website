@@ -279,6 +279,31 @@ mod tests {
     }
 
     #[test]
+    fn every_real_post_is_valid_and_parses() {
+        // A bad file name or header makes the site skip the post silently, so catch it here.
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/blog");
+        for entry in std::fs::read_dir(&dir).expect("data/blog exists") {
+            let path = entry.unwrap().path();
+            let Some(slug) = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .and_then(|n| n.strip_suffix(".md"))
+            else {
+                continue;
+            };
+            if slug.starts_with('_') {
+                continue;
+            }
+            assert!(
+                valid_slug(slug),
+                "{slug}.md: blog file names must be lowercase letters, digits and dashes"
+            );
+            let text = std::fs::read_to_string(&path).unwrap();
+            parse_post(slug, &text).unwrap_or_else(|e| panic!("{slug}.md: {e:#}"));
+        }
+    }
+
+    #[test]
     fn renders_markdown() {
         assert_eq!(render_markdown("Hi *there*"), "<p>Hi <em>there</em></p>\n");
     }

@@ -131,7 +131,12 @@ mod tests {
                 .strip_prefix("/api/images/")
                 .unwrap_or_else(|| panic!("{} cover must be under /api/images/", b.title));
             let on_disk = profile_path().parent().unwrap().join("images").join(file);
-            assert!(on_disk.is_file(), "{} cover {:?} is missing", b.title, on_disk);
+            assert!(
+                on_disk.is_file(),
+                "{} cover {:?} is missing",
+                b.title,
+                on_disk
+            );
         }
         for e in &profile.education {
             assert!(
