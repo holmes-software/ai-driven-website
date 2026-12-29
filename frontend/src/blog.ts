@@ -84,8 +84,8 @@ async function showPost(slug: string) {
     article.querySelector(".post-content")!.innerHTML = post.html;
     const views = article.querySelector<HTMLElement>(".post-views");
     if (views && post.views !== undefined) {
-      // Count this visit too: it's recorded just below.
-      views.textContent = formatViews(post.views + 1);
+      // Show the cached count as-is so it matches the blog list (both read the same cache).
+      views.textContent = formatViews(post.views);
       views.hidden = false;
     }
     trackView(`blog/${post.slug}`);
