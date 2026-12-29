@@ -10,9 +10,9 @@
 //! Blog posts also show their view count publicly. Counting raw rows on every page load
 //! would get slower as rows pile up, so each post view also increments a running total in
 //! a second table (`<table>posts`, one row per post). Those totals are cached in Redis
-//! (`REDIS_URL`) for 24 hours as one hash; each new view also bumps the cached count, so
-//! the cache stays current without re-reading the table. Without Redis, they're read from
-//! the table on each request.
+//! (`REDIS_URL`) for 24 hours as one hash. The cache is deliberately left stale: new views
+//! update only the table, and the public counts catch up when the cache expires and is
+//! re-read. Without Redis, they're read from the table on each request.
 //!
 //! Configuration (all optional; without a connection string, views are only logged):
 //! - `ANALYTICS_STORAGE_CONNECTION_STRING`: Azure Storage connection string
@@ -45,15 +45,6 @@ const POST_VIEWS_TTL_SECONDS: i64 = 24 * 60 * 60;
 const COUNTER_PARTITION: &str = "post";
 /// Marks a loaded cache even when no post has views yet (an empty hash can't exist).
 const LOADED_FIELD: &str = "__loaded";
-
-/// Adds to a cached count only while the cache exists. Doing the check inside Redis keeps
-/// an expired cache from being recreated with just this one post and no expiry.
-const INCREMENT_IF_CACHED: &str = r#"
-if redis.call('EXISTS', KEYS[1]) == 1 then
-  return redis.call('HINCRBY', KEYS[1], ARGV[1], 1)
-end
-return nil
-"#;
 
 pub struct Analytics {
     table: Option<TableClient>,
@@ -179,19 +170,7 @@ impl Analytics {
                 }
             };
             if done {
-                // Show the new count right away instead of after the cache expires.
-                if let (Some(redis), Some(key)) = (&self.redis, self.cache_key()) {
-                    let result: redis::RedisResult<Option<i64>> = redis::cmd("EVAL")
-                        .arg(INCREMENT_IF_CACHED)
-                        .arg(1)
-                        .arg(key)
-                        .arg(slug)
-                        .query_async(&mut redis.clone())
-                        .await;
-                    if let Err(e) = result {
-                        eprintln!("[analytics] could not update cached count for {slug}: {e}");
-                    }
-                }
+                // The cached counts are left stale on purpose; they refresh when the cache expires.
                 return Ok(());
             }
         }
