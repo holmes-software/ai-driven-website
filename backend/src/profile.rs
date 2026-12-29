@@ -25,6 +25,22 @@ pub struct Profile {
     pub about: About,
     pub experience: Vec<ExperienceEntry>,
     pub projects: Vec<Project>,
+    /// Shown only in the resume PDF; the website does not render it.
+    #[serde(default)]
+    pub education: Vec<Education>,
+    /// Favorite books, shown on the website only (not in the resume PDF).
+    #[serde(default)]
+    pub books: Vec<Book>,
+}
+
+#[cfg(test)]
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+pub struct Book {
+    pub title: String,
+    pub author: String,
+    pub image: String,
 }
 
 #[cfg(test)]
@@ -56,6 +72,20 @@ pub struct Project {
     pub description: String,
     pub image: String,
     pub link: String,
+}
+
+#[cfg(test)]
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+pub struct Education {
+    pub institution: String,
+    pub degree: Option<String>,
+    pub field: Option<String>,
+    /// "completed", "in_progress" or "attended".
+    pub status: String,
+    pub start: Option<String>,
+    pub end: Option<String>,
 }
 
 #[cfg(test)]
@@ -92,6 +122,28 @@ mod tests {
         for p in &profile.projects {
             assert!(!p.image.is_empty(), "{} image path is empty", p.title);
             assert!(p.link.starts_with("http"), "{} link must be a URL", p.title);
+        }
+        for b in &profile.books {
+            assert!(!b.title.is_empty(), "a book has no title");
+            assert!(!b.author.is_empty(), "{} has no author", b.title);
+            let file = b
+                .image
+                .strip_prefix("/api/images/")
+                .unwrap_or_else(|| panic!("{} cover must be under /api/images/", b.title));
+            let on_disk = profile_path().parent().unwrap().join("images").join(file);
+            assert!(on_disk.is_file(), "{} cover {:?} is missing", b.title, on_disk);
+        }
+        for e in &profile.education {
+            assert!(
+                !e.institution.is_empty(),
+                "education entry has no institution"
+            );
+            assert!(
+                ["completed", "in_progress", "attended"].contains(&e.status.as_str()),
+                "{} has an unknown status {:?}",
+                e.institution,
+                e.status
+            );
         }
     }
 }

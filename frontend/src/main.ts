@@ -17,10 +17,17 @@ interface Project {
   link: string;
 }
 
+interface Book {
+  title: string;
+  author: string;
+  image: string;
+}
+
 interface Profile {
   about: { description: string; profile_pic: string };
   experience: Experience[];
   projects: Project[];
+  books?: Book[];
 }
 
 const $ = <T extends Element = Element>(sel: string) =>
@@ -67,6 +74,10 @@ function renderProfile(profile: Profile) {
       .join("");
   }
 
+  // With no projects, drop the whole section rather than show an empty heading.
+  if (profile.projects.length === 0) {
+    $("#projects")?.remove();
+  }
   const grid = $(".projects-grid");
   if (grid) {
     grid.innerHTML = profile.projects
@@ -79,6 +90,25 @@ function renderProfile(profile: Profile) {
               <p class="project-description">${escapeHtml(p.description)}</p>
             </div>
           </a>`,
+      )
+      .join("");
+  }
+
+  // Favorite books: covers are plain images, not links. No books, no section.
+  const books = profile.books ?? [];
+  if (books.length === 0) {
+    $("#books")?.remove();
+  }
+  const shelf = $(".books-grid");
+  if (shelf) {
+    shelf.innerHTML = books
+      .map(
+        (b) => `
+          <li class="book-card">
+            <img class="book-cover" src="${encodeURI(b.image)}" alt="Cover of ${escapeHtml(b.title)}" />
+            <h3 class="book-title">${escapeHtml(b.title)}</h3>
+            <p class="book-author">${escapeHtml(b.author)}</p>
+          </li>`,
       )
       .join("");
   }

@@ -501,6 +501,7 @@ mod tests {
         assert!(css.starts_with(":root {"));
         assert!(css.contains("--accent: #4f46e5;"));
         assert!(css.contains(".project-card"));
+        assert!(css.contains(".book-cover"));
     }
 
     #[test]

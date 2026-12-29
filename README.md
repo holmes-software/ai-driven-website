@@ -51,7 +51,7 @@ frontend/                 Vite + TypeScript (no framework)
 | --- | --- | --- |
 | GET | `/api/profile` | Returns the JSON in `backend/data/profile.json`. |
 | GET | `/api/images/<path>` | Serves files from `backend/data/images/` via Rocket's `FileServer`. |
-| GET | `/api/resume.pdf` | Renders the resume PDF via Typst from `profile.json`. |
+| GET | `/api/resume.pdf` | Renders the resume PDF via Typst from `profile.json`: about, experience, projects, and `education` (resume only; the website does not show it). |
 | GET | `/api/blog` | Published posts, newest first: `[{ slug, title, date, summary, views? }]`. |
 | GET | `/api/blog/<slug>` | One post: `{ slug, title, date, html, views? }`. |
 | POST | `/api/track` | Body `{ "page": "home" \| "blog" \| "blog/<slug>", "referrer": string \| null }`. Records one page view (204). |
