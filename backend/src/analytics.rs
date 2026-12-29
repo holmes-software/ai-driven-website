@@ -10,7 +10,7 @@
 //! Blog posts also show their view count publicly. Counting raw rows on every page load
 //! would get slower as rows pile up, so each post view also increments a running total in
 //! a second table (`<table>posts`, one row per post). Those totals are cached in Redis
-//! (`REDIS_URL`) for 24 hours as one hash. The cache is deliberately left stale: new views
+//! (`REDIS_URL`) for 1 hour as one hash. The cache is deliberately left stale: new views
 //! update only the table, and the public counts catch up when the cache expires and is
 //! re-read. Without Redis, they're read from the table on each request.
 //!
@@ -41,7 +41,7 @@ use crate::AppState;
 const RATE_LIMIT_PER_MINUTE: u32 = 30;
 const MAX_STATS_DAYS: i64 = 366;
 /// How long the cached per-post counts live in Redis before being re-read from the table.
-const POST_VIEWS_TTL_SECONDS: i64 = 24 * 60 * 60;
+const POST_VIEWS_TTL_SECONDS: i64 = 60 * 60;
 const COUNTER_PARTITION: &str = "post";
 /// Marks a loaded cache even when no post has views yet (an empty hash can't exist).
 const LOADED_FIELD: &str = "__loaded";
@@ -187,7 +187,7 @@ impl Analytics {
     }
 
     /// Public view count per post slug, or None when analytics isn't configured.
-    /// Served from Redis when cached; otherwise read from the table and cached for 24 hours.
+    /// Served from Redis when cached; otherwise read from the table and cached for 1 hour.
     pub async fn post_views(&self) -> Option<HashMap<String, u64>> {
         let counters = self.counters.as_ref()?;
         let key = self.cache_key()?;
@@ -229,7 +229,7 @@ impl Analytics {
             .collect();
 
         if let Some(redis) = &self.redis {
-            // Replace the whole hash atomically, then start its 24-hour clock.
+            // Replace the whole hash atomically, then start its 1-hour clock.
             let mut fields: Vec<(String, u64)> = map.iter().map(|(k, v)| (k.clone(), *v)).collect();
             fields.push((LOADED_FIELD.to_string(), 1));
             let stored: redis::RedisResult<()> = redis::pipe()
